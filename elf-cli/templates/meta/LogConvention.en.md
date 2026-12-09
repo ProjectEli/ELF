@@ -31,7 +31,7 @@ For documents other than logs (planning documents, etc.), follow the folder rule
 | **Which series** | Work that applies only to its own output = an S trial; a change that applies to all later work = a G trial. G = changes outside the research content such as rule edits, structure changes, templates, tool settings |
 | **Content rule** | Record only facts (a fact sheet): simulation parameters, run results, errors and fixes |
 | **Prohibited** | Ideas, planning, and direction discussions go to `1_Concept/`, not `2_Log/`: small ideas in `13_Ideas/`, multi-session plans in `12_Planning/` |
-| **Wiki** | `2_Log/Wiki/` = knowledge documents that span sessions (topic pages). Not part of the session-close procedure; updated in a G session after user approval |
+| **Wiki** | `2_Log/Wiki/` = knowledge documents that span sessions (topic pages). Not part of the session-close procedure; updated after user approval |
 
 ### What the tool does
 - Logs live in `2_Log/S/` (research) and `2_Log/G/` (governance) and are never moved. The state is only the header `status` (`ongoing`, `complete`, `deprecated`).
@@ -150,7 +150,7 @@ Logs stay in `2_Log/S/` (G in `2_Log/G/`), so relative path depths never change.
 Content moved to Planning is marked in the original log with a blockquote stub:
 ```markdown
 > Details were moved to a Planning document.
-> - [P00x_Title.md](../../1_Concept/12_Planning/P00x_Title.md) — see section N
+> - [P00x_Title.md](../../1_Concept/12_Planning/P00x_Title.md): see section N
 ```
 
 ### What the tool does
@@ -183,11 +183,11 @@ Logs are written only with the commands below. Keep hand edits to typos in conte
 
 Without tNN, the last trial of the ongoing session is used. A YAML block at the top of the file (only key: `handoff`) replaces the header handoff. One file holds the sections of one phase only.
 
-**Phase 1 — before the run (stop point)**
-- [ ] (optional) `### Background` — only when the context exceeds the goal: entry intent, **initiator**, one line on a path rejected at entry
-- [ ] `### Goal` (the task's what), `### Conditions` (parameters, constraints), `### Hypothesis` (3-5 suspected mechanisms or effects, short items), `### Prediction` (1-3 concrete results, quantified where possible; a figure-producing trial lists its expected outputs — §2)
+**Phase 1: before the run (stop point)**
+- [ ] (optional) `### Background`. Only when the context exceeds the goal: entry intent, **initiator**, one line on a path rejected at entry
+- [ ] `### Goal` (the task's what), `### Conditions` (parameters, constraints), `### Hypothesis` (3-5 suspected mechanisms or effects, short items), `### Prediction` (1-3 concrete results, quantified where possible; a figure-producing trial lists its expected outputs: §2)
 - [ ] Run `elf trial new "<title>" --from <file>`
-- [ ] **Stop** — show Phase 1 to the user and get confirmation. Put "t{NN} Phase 1 awaiting user confirmation" in the pending part of handoff. Apply requested changes with `elf trial write --from`. An AI in auto mode keeps this stop too
+- [ ] **Stop**: show Phase 1 to the user and get confirmation. Put "t{NN} Phase 1 awaiting user confirmation" in the pending part of handoff. Apply requested changes with `elf trial write --from`. An AI in auto mode keeps this stop too
 
 Example `--from` file (the top YAML block is optional):
 ```markdown
@@ -198,7 +198,7 @@ handoff: 'state = …; pending = …; refs t03'
 - …
 ```
 
-**Phase 2 — after the run**
+**Phase 2: after the run**
 - [ ] Run the trial (script, simulation, research, etc.) after the user approves
 - [ ] Right after the run, check `6_Exp/64_Viz/S{NNN}/` for this trial's figures and embed them in `### Observation` before leaving the turn (§2)
 - [ ] `### Observation` (facts and a prediction comparison table), `### Interpretation` (first line = prediction match, then the mechanism), `### Lessons`, `### Files`
@@ -214,7 +214,7 @@ handoff: 'state = …; pending = …; refs t03'
 - [ ] **Run `elf check logs` and resolve the warnings** (missing embeds, structure violations) or state intentional exceptions (`<!-- noembed: file.png -->`)
 - [ ] Clean up handoff: finish the pending part or move it to a `12_Planning/` document (`elf session close` warns if it remains)
 - [ ] The agent drafts the conclusion (the currently valid final result, no history)
-- [ ] Show the draft to the user for **approval** and ask for the user's own note (`user_note`) — the user's words only; empty if skipped
+- [ ] Show the draft to the user for **approval** and ask for the user's own note (`user_note`). The user's words only; empty if skipped
 - [ ] Write the close file and run `elf session close --from <file>`
 
 Example close file:
@@ -259,7 +259,7 @@ When there are warnings, `elf update` writes nothing and creates the migration d
 | Not a canonical value (e.g. `Active (t01 plan)`, `In Progress`) | Same as above | The decision file's `status` field |
 | Link target missing | Check whether the link was already broken before the migration | Fix or remove the link (the decision file only lists it) |
 | A file with the same name at the destination | Decide which one is canonical | Clean up the duplicate (the decision file only lists it) |
-| git working tree not clean | — | The user commits or clears the changes, then reruns |
+| git working tree not clean | None | The user commits or clears the changes, then reruns |
 
 ### What the tool does
 - After the decision file is filled, rerunning `elf update` applies the migration and deletes the file when every value is valid. `elf update --dry-run` writes nothing and shows the plan and warnings. What the migration changes and the decision file format are shown by the `elf update` output and the CLI documentation (projects).

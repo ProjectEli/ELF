@@ -5,7 +5,7 @@ A domain-whitelist reference for literature search. Referenced from `EliRule.md 
 `allowed_domains` → return high-tier journals first. Define the per-project priority
 target subset (submission order, etc.) in each project's `ProjectRule.md`.
 Per-project domain add/remove/override goes in the project overlay
-`0_Meta/highIFjournals.project.md` (base ⊕ overlay; removals need a reason — EliRule §2.7).
+`0_Meta/highIFjournals.project.md` (base ⊕ overlay; removals need a reason: EliRule §2.7).
 
 ## 1. Domain Whitelist (for `allowed_domains`)
 
@@ -29,8 +29,8 @@ Per-project domain add/remove/override goes in the project overlay
 
 | Domain | Use |
 |--------|------|
-| `ncbi.nlm.nih.gov/pmc` | PMC — OA paper full text (mirrors NatComm, SciAdv, AdvSci, LSA, etc.) |
-| `europepmc.org` | Europe PMC — OA full text + all PMC abstracts |
+| `ncbi.nlm.nih.gov/pmc` | PMC: OA paper full text (mirrors NatComm, SciAdv, AdvSci, LSA, etc.) |
+| `europepmc.org` | Europe PMC: OA full text + all PMC abstracts |
 | `arxiv.org`, `biorxiv.org`, `medrxiv.org` | preprint full text |
 
 ## 3. Bibliometric APIs (IF-proxy sorting/validation)
@@ -43,7 +43,7 @@ Per-project domain add/remove/override goes in the project overlay
 
 ## 4. Usage Notes
 
-- "Search exposure ≠ high quality" — before citing, cross-check venue + citation count via the §3 APIs.
-- When you must forcibly exclude low-IF OA (MDPI, Frontiers, Hindawi, etc.), use the search tool's `blocked_domains`. Beware of excluding legitimate venues alongside — do not exclude unconditionally.
+- "Search exposure ≠ high quality". Before citing, cross-check venue + citation count via the §3 APIs.
+- When you must forcibly exclude low-IF OA (MDPI, Frontiers, Hindawi, etc.), use the search tool's `blocked_domains`. Beware of excluding legitimate venues alongside. Do not exclude unconditionally.
 - This list is a general reference (multidisciplinary, regardless of field, including optics/device/bio high-IF). Define the per-project target subset and submission order in `ProjectRule.md`.
-- When updating the list, edit only this file — rule documents reference this file, so no extra synchronization is needed.
+- When updating the list, edit only this file. Rule documents reference this file, so no extra synchronization is needed.

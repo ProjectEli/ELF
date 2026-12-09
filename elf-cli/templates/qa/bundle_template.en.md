@@ -1,6 +1,6 @@
 ---
 date: [YYYY-MM-DD HH:mm:ss]
-category: [category — exactly the folder name]
+category: [category = exactly the folder name]
 tags: [tag1, tag2, tag3]
 status: active   # active | archive | deprecated (AGENTS.md §5)
 # thread: [thread-slug]   ← optional: add only when this is part of a chain of thought (AGENTS.md §4). Otherwise delete this line.
@@ -19,10 +19,10 @@ status: active   # active | archive | deprecated (AGENTS.md §5)
 
 ---
 # Original Questions
-(append-only question ledger — AGENTS.md §4. The first Q1, then Q2, Q3… verbatim)
+(append-only question ledger: AGENTS.md §4. The first Q1, then Q2, Q3… verbatim)
 
 ## Q1 ([YYYY-MM-DD HH:mm])
-(the user's first question — verbatim)
+(the user's first question: verbatim)
 
 ---
 # Original LLM Answer

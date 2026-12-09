@@ -1,4 +1,4 @@
-# QA PKB — Operational Rules (AGENTS.md — canonical agent entry rules)
+# QA PKB: Operational Rules (AGENTS.md: canonical agent entry rules)
 
 This project is an ELF **question archive (QA preset)**: Q&A kept as **bundles** (units of meaning), under the rules below whatever the LLM or runtime. Do not mix it with the research preset (sessions, trials).
 
@@ -49,6 +49,7 @@ H1 sections in this order, separated by `---` (no brackets): `# Objective` → `
 
 ## 7. Behavior
 - **Source reliability**: do not cite anonymous or collectively edited wikis (e.g. namu.wiki) or blogs and communities of unknown origin. Cross-check with public institutions, scholarly sources, official documents and primary reporting and cite those (trace Wikipedia to its sources; WebSearch `blocked_domains: ["namu.wiki"]`). Web-based answers and bundles carry `## Sources`.
+- **Absence claims**: write what was not found as "not in this source", with the scope checked ("does not exist" only when everything was checked). Name the material needed to confirm it.
 - **Form**: no emojis (unless asked), no filler or flattery; concise, objective, dry English.
 - **Language, depth**: the user's language (original technical terms allowed); technical or plain depth by category.
 - **Offer to save**: propose saving an especially useful or hard-won answer as a bundle.

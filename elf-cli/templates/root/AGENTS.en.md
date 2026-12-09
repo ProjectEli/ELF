@@ -1,4 +1,4 @@
-# AGENTS.md — ELF Agent Entry Rules (digest + canonical pointers)
+# AGENTS.md: ELF Agent Entry Rules (digest + canonical pointers)
 
 This project follows **ELF (Eli's Lab Framework)** governance. This file is the agent-entry **digest**; the canonical rules are in `.elf/managed/`. Where they differ, **the canonical rules win**. (ELF-managed file: do not edit; `elf update` replaces it.)
 
@@ -14,7 +14,7 @@ This project follows **ELF (Eli's Lab Framework)** governance. This file is the 
 
 ## Standing duties (digest)
 
-- **Communication (EliRule §3 digest, every response and document)**: respond and record in the `PROJECT_LANG` language (`lang` in `.elf/config.json`). Facts and figures; conclusions and actions first; no greetings, praise, emotion or exaggeration. Direct terms, no metaphors. No emojis. File lists and conditions in tables. Expand abbreviations at first use. Concrete, active, direct prose (`.elf/managed/LLMcliche.md`). Reliable sources only (no anonymously edited wikis); web-based answers carry `## Sources`. Typography: commas for lists, `×`, `<sub>`, `<sup>`, `μ`.
+- **Communication (EliRule §3 digest, every response and document)**: respond and record in the `PROJECT_LANG` language (`lang` in `.elf/config.json`). Facts and figures; conclusions and actions first; no greetings, praise, emotion or exaggeration. Direct terms, no metaphors. No emojis. File lists and conditions in tables. Expand abbreviations at first use. Concrete, active, direct prose (`.elf/managed/LLMcliche.md`). Reliable sources only (no anonymously edited wikis); web-based answers carry `## Sources`. Not found = "not in this source", with the scope checked. Typography: commas for lists, `×`, `<sub>`, `<sup>`, `μ`.
 - **Session start and context rebuild**: after a new session starts or the context is rebuilt (compaction, resume, etc.), read the LogConvention §0 core summary and the header (front matter) of the ongoing log, and run `elf check logs` for unfinished items (missing embeds, etc.) before continuing. `elf autoread` prints this at once (a Claude Code hook adds it to the first prompt). Re-read the task-relevant canonical rules (`.elf/managed/`, `0_Meta/ProjectRule.md`) in full: a rebuild breaks track of both unfinished work and the rules.
 - **Record**: work that affects outputs, conclusions, or direction is logged as a trial (`t##`) in the same turn. Research = `2_Log/S/S###_log.md`; rule, structure, template, or tool-setting changes = `2_Log/G/G###_log.md`.
 - **State**: a log's state is its header `status` (`ongoing`, `complete`, `deprecated`), not its folder.

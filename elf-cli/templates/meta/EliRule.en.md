@@ -8,27 +8,27 @@ The folder structure and operating rules of an ELF (Eli's Lab Framework) project
 
 ### Core (always included)
 
-#### `.elf/` — ELF control area
+#### `.elf/`: ELF control area
 Managed by `elf` commands; **do not edit it directly** (exception: fill in the migration decision file `.elf/runtime/migration.yaml`, LogConvention §7).
 - `managed/`: the ELF-managed canonical rules (this document, LogConvention, AI_PARA_Framework, highIFjournals, LLMcliche, the log stubs `templates/`)
 - `deprecated/`: compressed store of deprecated originals (tracked by git, LogConvention §6)
 - `runtime/`: temporary tool state (not tracked)
 
-#### `0_Meta/` — project governance (user space)
+#### `0_Meta/`: project governance (user space)
 - `ProjectRule.md`: project-specific rules and goals (user-owned, edit freely)
 - `<name>.project.md`: data overlays (§2.7)
 - Other project-discretion files. `elf update` does not touch them
 
-#### `1_Concept/` — research planning and ideas
+#### `1_Concept/`: research planning and ideas
 Keeps research direction, literature and hypotheses apart from experimental data.
 - `11_Literature/`: paper PDFs, bibliographic data, foundational formulas
 - `12_Planning/`: planning across sessions, roadmaps, figure storyboards. Documents are named `P###_title.md`. `Wiki/` = planning conclusions and key-rule summaries, `Archive/` = closed planning documents (deprecation uses `elf deprecate`, LogConvention §6)
 - `13_Ideas/`: ideas too small for a session. Flat (no Archive). Move them into a planning document or a trial once they take shape
 
-#### `2_Log/` — session logs
+#### `2_Log/`: session logs
 All work records (research `S/`, governance `G/`, topic documents `Wiki/`). Location, header, listing and deprecation rules are in LogConvention.
 
-#### `.elf/managed/templates/` — log stubs
+#### `.elf/managed/templates/`: log stubs
 `sessionTemplate.md`, `trialTemplate.md` (LogConvention §2, §5.1). Planning documents have no stub because their form is not enforced. A root `templates/` is a project-discretion folder that ELF does not manage.
 
 ### Modules (optional)
@@ -76,7 +76,7 @@ All work records (research `S/`, governance `G/`, topic documents `Wiki/`). Loca
   - `## Add`: add entries. `## Remove`: remove base entries one by one, each with a reason (no section- or file-level disabling). `## Override`: replace a base entry with the project's definition.
   - Overlay entries are added or changed only with the user's approval; the agent does not add them on its own. Propose an ELF change when an entry is worth generalizing.
 
-### 2.8 Session ownership — one writer per session (multi-agent)
+### 2.8 Session ownership: one writer per session (multi-agent)
 - A session log always has one writer (an agent or a person). Several writers on the same log overwrite each other's trials and handoff.
 - Parallel work = a separate session per agent (`elf session new`). Record relationships in the first trial's `### Background` (e.g., `S200 (branched from, owns approach A)`).
 - Another agent's session log is read-only.
@@ -110,9 +110,10 @@ Every AI agent follows these when communicating with the user and writing docume
 8. **Sentence endings**: end sentences plainly and briefly, without polite filler, applying rule 2 (concise, active). Korean text, when written, ends in the nominal or the concise plain form.
 9. **Structure**: separate observation (facts) from interpretation (analysis); put file lists and conditions in markdown tables rather than prose lists.
 10. **Abbreviations**: give the full name at first use (`AR (asymmetry ratio)`). A trial or document that repeats abbreviations gets an abbreviation legend, one line per abbreviation, in `### Conditions` (or at the top of the document). Redefine in each trial when an abbreviation spans trials (each trial readable on its own). Domain-standard units and symbols (μA, Hz, ms, SI) need no expansion.
-11. **No LLM clichés**: write English documents and responses concretely, actively and directly (clichés add length, not information). This is a principle, not a fixed list; precise technical terms (statistical significance, etc.), quotations, titles and original wording are allowed. Applied examples: `.elf/managed/LLMcliche.md`; project exceptions in `ProjectRule.md`; vocabulary add/remove/override via the overlay `0_Meta/LLMcliche.project.md` (§2.7).
+11. **No LLM clichés**: write English documents and responses concretely, actively and directly (clichés add length, not information). Style and formatting (LLMcliche §6) apply in any language. This is a principle, not a fixed list; precise technical terms (statistical significance, etc.), quotations, titles and original wording are allowed. Applied examples: `.elf/managed/LLMcliche.md`; project exceptions in `ProjectRule.md`; vocabulary add/remove/override via the overlay `0_Meta/LLMcliche.project.md` (§2.7).
 12. **Source reliability**: do not cite anonymous or collectively edited wikis (e.g., namu.wiki) or blogs and communities of unknown origin (an unverifiable source is no evidence). Cross-check search results against reliable sources (public institutions, academic societies, government, primary scholarly sources, official documents, primary reporting) and cite those (trace Wikipedia to primary sources too). Exclude `namu.wiki` from web searches by default. Answers and documents based on the web carry a `## Sources` section.
 13. **Typography**: list separator = comma (`A, B, C`; not the middle dot `·` U+00B7). Multiplication = `×` (U+00D7; LaTeX inside `$…$` math). Sub/superscripts = plain characters + `<sub>…</sub>`, `<sup>…</sup>` (`_`, `^` inside math). Micro = `μ` (U+03BC). Exception: the ` · ` in `elf deprecate` marker lines is a machine field separator (LogConvention §6).
+14. **Absence claims**: write what was not found as "not in this source", with the scope checked ("does not exist" only when everything was checked). Name the material needed to confirm it.
 
 ---
 

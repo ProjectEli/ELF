@@ -3,13 +3,13 @@
   "generated": "2026-06-15",
   "note": "ELF QA preset deployment spec: the question archive type, kept separate from the research manifest (manifest.json). src = relative to elf-cli, dest = relative to the project root. `elf init <name> --preset qa` deploys and stamps .elf from this spec. sha256 = hash of the original LF bytes (hash::sha256_lf). lang + role variant = replaces the entry with the same dest for that project language. dest = based on the managed layout.",
   "files": [
-    { "src": "templates/qa/AGENTS.md",          "dest": "AGENTS.md",                   "tier": "managed", "sha256": "ee646189a1ab64e21aae8f2623b264ae0a05b4950ee5814072768e1b5c0789c7" },
-    { "src": "templates/qa/bundle_template.md", "dest": ".elf/managed/templates/bundle_template.md", "tier": "managed", "sha256": "c71dd3e509b047432a56f6cfefc51d8a8c4ec02ac0e0ae774829e81be2f5ce90" },
-    { "src": "templates/qa/README.md",          "dest": "README.md",                   "tier": "user",    "sha256": "6bd6440716e57fd8ec2e1a1b5298fc3243138d0829020a3bda860401c6b10ae1" },
+    { "src": "templates/qa/AGENTS.md",          "dest": "AGENTS.md",                   "tier": "managed", "sha256": "3d5828e8754db85ffdd87d882202c898927bbde882b520d1ac98cb413a309633" },
+    { "src": "templates/qa/bundle_template.md", "dest": ".elf/managed/templates/bundle_template.md", "tier": "managed", "sha256": "66e6d3fb28ad32bae9efed56bb20c8bed73e51d10d8e4136c039c84477e2bb2b" },
+    { "src": "templates/qa/README.md",          "dest": "README.md",                   "tier": "user",    "sha256": "d6771f54a5ff1193f4cbf57bd3ac9cd5e55acf9a5df8e810a081663006177dd7" },
     { "src": "templates/qa/ProjectRule.md",     "dest": "0_Meta/ProjectRule.md",       "tier": "user",    "sha256": "7eb40438febaf56ce0e7bf986a69eecf091114cb09028137f478173b04b9cc21" },
-    { "src": "templates/qa/AGENTS.en.md",       "dest": "AGENTS.md",                   "tier": "managed", "sha256": "6e17ac566453b4ff016f935092e75df828fdd404e5882567adf9b4bd3b214e76", "lang": "en", "role": "variant" },
-    { "src": "templates/qa/bundle_template.en.md", "dest": ".elf/managed/templates/bundle_template.md", "tier": "managed", "sha256": "c7081a51d0b1edd275ef773f9f99bc9ceb3951e592acfe282d94147ad0a162a4", "lang": "en", "role": "variant" },
-    { "src": "templates/qa/README.en.md",       "dest": "README.md",                   "tier": "user",    "sha256": "40d1704919f3bef39ab8c19f5689b45324471d6886a7274506fd9a853e60e88d", "lang": "en", "role": "variant" },
+    { "src": "templates/qa/AGENTS.en.md",       "dest": "AGENTS.md",                   "tier": "managed", "sha256": "d0fb7d4a36c579f9edaa386dde2faba23d311d915362bee5e59b912fda3c9b3a", "lang": "en", "role": "variant" },
+    { "src": "templates/qa/bundle_template.en.md", "dest": ".elf/managed/templates/bundle_template.md", "tier": "managed", "sha256": "85ace9d10698b8f5de657feca7cf7af5104e205f956a0ee92cdb64700c2c4188", "lang": "en", "role": "variant" },
+    { "src": "templates/qa/README.en.md",       "dest": "README.md",                   "tier": "user",    "sha256": "27c6900f8e3ddb26d7e3d43b3d5927e8e501094ab24f708320a2068c30703372", "lang": "en", "role": "variant" },
     { "src": "templates/qa/ProjectRule.en.md",  "dest": "0_Meta/ProjectRule.md",       "tier": "user",    "sha256": "5b1c23af883979d4edb4fb24c29993fc150726463d0541d5eadb154cd038323b", "lang": "en", "role": "variant" }
   ],
   "dirs": {

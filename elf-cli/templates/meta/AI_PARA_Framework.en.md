@@ -28,7 +28,7 @@ tags, or hand-kept ledgers.
 Each project gets one set of rule documents in one language: English (`en`) projects = the English rule documents, others = the Korean ones. File names and paths are the same in every language (`.elf/managed/EliRule.md`, etc.). No separate translation (`*.en.md`, etc.) is deployed.
 
 *   **AI behavior rule**: the AI follows the rule documents deployed in the project as the canonical rules. A version in another language is not a basis for behavior.
-*   **Customization method**: write project-rule changes in **`ProjectRule.md` (user-owned, project language)** — do not edit the managed rule documents (`elf update` replaces them; an edited file gets the new version beside it as `.elf-new`).
+*   **Customization method**: write project-rule changes in **`ProjectRule.md` (user-owned, project language)**. Do not edit the managed rule documents (`elf update` replaces them; an edited file gets the new version beside it as `.elf-new`).
 *   **Effect**: one canonical set per project, so differences between language versions never conflict inside a project.
 
 ---
@@ -67,10 +67,10 @@ Each project gets one set of rule documents in one language: English (`en`) proj
 
 | Location | Content | Updated |
 |------|------|------|
-| `2_Log/Wiki/` | Topic documents spanning sessions. One- or two-line summaries of the confirmed conclusions, parameters, and rules left after work finishes | In a G session after user approval (not part of the session-close procedure) |
+| `2_Log/Wiki/` | Topic documents spanning sessions. One- or two-line summaries of the confirmed conclusions, parameters, and rules left after work finishes | After user approval (not part of the session-close procedure) |
 | `1_Concept/12_Planning/Wiki/` | Planning-stage conclusions and key rule summaries | During planning work |
 
-- Summary documents in `Wiki/` include path links to the original logs (logs stay fixed in `2_Log/S/`, so the links do not change) — when past data is needed, the original is read through that link.
+- Summary documents in `Wiki/` include path links to the original logs (logs stay fixed in `2_Log/S/`, so the links do not change). When past data is needed, the original is read through that link. When a specific trial is the evidence, add its number (`t03` form; no link needed).
 - The Wiki is the summary of current facts and the first place a person reads when looking for a topic.
 
 ---
@@ -80,8 +80,8 @@ Each project gets one set of rule documents in one language: English (`en`) proj
 The Location = State rule applies to scripts inside `61_Sim/Scripts` and `63_Analysis/Scripts`.
 
 1.  **Active Scripts**: keep the latest scripts under active development or general use at the root of the Scripts folder.
-2.  **Archived Scripts**: move scripts used one-off for a specific past session under `Scripts/Archive/` (not deleted — needed to reproduce the session).
-3.  **Wiki Tracking**: when moving a script to Archive, record in a `Wiki/` document — **with the path** — which session used it and for what.
+2.  **Archived Scripts**: move scripts used one-off for a specific past session under `Scripts/Archive/` (not deleted: needed to reproduce the session).
+3.  **Wiki Tracking**: when moving a script to Archive, record in a `Wiki/` document (**with the path**) which session used it and for what.
 
 ## 4. Reading rules in short
 
@@ -92,5 +92,5 @@ The Location = State rule applies to scripts inside `61_Sim/Scripts` and `63_Ana
 | Deprecation traces (`deprecated` logs, marker lines) | No | What was tried and withdrawn is known from the trace's reason and replacement |
 | Deprecated originals (`.elf/deprecated/`) | No | Compressed, so they do not surface in read tools or search. Unpack them (`elf deprecate show`) only when the user asks. Restoring is the user's decision |
 
-- When the user names a path — "open this file and summarize it" — the AI reads that file regardless of its location (deprecated originals via `elf deprecate show`).
+- When the user names a path ("open this file and summarize it"), the AI reads that file regardless of its location (deprecated originals via `elf deprecate show`).
 - To use withdrawn content again, restore it with `elf deprecate --restore` first (do not unpack and copy the stored original).
