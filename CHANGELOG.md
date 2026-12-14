@@ -4,6 +4,40 @@ User-facing highlights for the `elf` CLI: new features, new options, and changes
 that affect your projects. (Exhaustive internal history is kept separately by the
 maintainer.) The matching section is shown on each GitHub Release.
 
+## [3.11.0] - 2026-12-14
+
+### Added
+- **A closed session can be corrected.** `elf session close <ID> --from <file>` on a session that is already
+  complete replaces the `conclusion` and `user_note` given in the file. The status stays `complete` and
+  `Registry.md` is regenerated. The id is required for this, and a deprecated session is refused.
+- **`elf trial new` prints the goal of the session**, so that new work can be compared with it.
+
+### Changed
+- **The agent opens and closes sessions on its own judgment.** Closing a session no longer needs the user's
+  approval of the conclusion. The rule documents now say: one session covers one goal; when new work falls
+  outside the goal, the agent opens a new session; it closes the earlier session it opened if that one is
+  finished and leaves it open if it is not; it asks the user when unsure. After closing, the agent tells the
+  user which session was closed and its conclusion. `user_note` is filled only with words the user gave.
+  The stop for the user's confirmation after Phase 1 of a trial is unchanged. (`AGENTS.md`, `LogConvention.md`
+  §5 and §5.2, `AI_PARA_Framework.md`)
+- **The log header no longer has `handoff`.** A new session log has six keys (created, modified, status, goal,
+  conclusion, user_note). Progress is read from the trials instead: `elf log show <ID>` lists the trials with
+  their phase, and `elf autoread` shows, for each ongoing session, its goal, the trials without Phase 2, the last
+  trial with its phase, and the first line of the last interpretation. Remaining work goes in Phase 1 of the next
+  trial or in a planning document. Logs made with 3.10 or earlier keep their `handoff` line; it is read as it is
+  and never changed.
+- A `handoff` key in a `--from` file or a close file is ignored with a notice (no error).
+- `elf session close` warns about trials without Phase 2 instead of pending items in the handoff.
+- `elf log` and `Registry.md` show the goal for an ongoing session. `elf update` regenerates `Registry.md` in the
+  new format.
+- Deprecating a whole session writes the reason and the replacement in `conclusion`. Sessions deprecated earlier
+  keep them in the handoff.
+- **`LLMcliche.md` §6: write the meaning, not a word-for-word idiom.** One more style line: in a language other
+  than English, write the meaning in that language's own words instead of translating an English idiom such as
+  "on the spot" or "in place" word for word. The Korean version names the two Korean phrases that came from such
+  translations. The `AGENTS.md` digest carries the same rule in one clause. The Korean documents and the CLI
+  help no longer use these phrases.
+
 ## [3.10.0] - 2026-12-09
 
 ### Added

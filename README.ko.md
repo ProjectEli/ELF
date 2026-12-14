@@ -13,7 +13,7 @@ ELF는 연구 프로젝트용 폴더 구조, AI 에이전트가 따르는 규칙
 | 할 수 있는 일 | 내용 |
 |---|---|
 | 기록 | 변경할 때마다 trial을 남깁니다. 실행 전에는 가설과 예상을, 실행 후에는 관찰과 교훈을 적습니다 |
-| 이어서 작업 | 한 달 뒤에 다시 열어도, 대화가 새로 시작되어도 세션의 handoff와 결론을 읽고 이어 갑니다 |
+| 이어서 작업 | 한 달 뒤에 다시 열어도, 대화가 새로 시작되어도 세션의 목표, trial 목록, 결론을 읽고 이어 갑니다 |
 | 근거 추적 | `S012 t02` 같은 번호 하나로 로그, 스크립트, 데이터, figure를 함께 찾습니다 |
 | 점검 | `elf check`가 빠진 figure, 깨진 링크, Registry 불일치를 찾아 알려 줍니다 |
 
@@ -22,7 +22,7 @@ ELF는 연구 프로젝트용 폴더 구조, AI 에이전트가 따르는 규칙
 | 단위 | 무엇 | 담는 것 |
 |---|---|---|
 | **trial** `t##` | 변경 1건 = 실험 1건 | phase 1(실행 전): 목표, 조건, 가설, 예상 / phase 2(실행 후): 관찰, 해석, 교훈, 생성 파일 |
-| **session** `S###` | 목표 1개 아래 trial이 쌓이는 작업 단위 | 헤더(상태, 목표, handoff, 결론)와 t01, t02, …. 닫을 때 결론이 헤더와 `Registry.md`에 남습니다 |
+| **session** `S###` | 목표 1개 아래 trial이 쌓이는 작업 단위 | 헤더(상태, 목표, 결론)와 t01, t02, …. 닫을 때 결론이 헤더와 `Registry.md`에 남습니다 |
 
 ```text
 S012  목표: 파장별 SNR 비교
@@ -59,7 +59,7 @@ Claude Code, Codex 같은 AI 에이전트와 함께 씁니다. 에이전트 없�
    cd MyProject
    ```
 
-   `[elf] created MyProject (ELF v3.10.0, preset: exp, lang: ko-KR)`가 출력되고, 폴더 구조와 함께 `AGENTS.md`(에이전트가 처음 읽는 규칙 요약)와 `2_Log/S/`(세션 로그를 두는 곳)가 만들어집니다. 에이전트는 `AGENTS.md`를 읽고 시작하므로 따로 설정할 것이 없습니다. preset, 언어, 만들어지는 파일은 [프로젝트 생성과 갱신](docs/projects.ko.md)에 있습니다.
+   `[elf] created MyProject (ELF v3.11.0, preset: exp, lang: ko-KR)`가 출력되고, 폴더 구조와 함께 `AGENTS.md`(에이전트가 처음 읽는 규칙 요약)와 `2_Log/S/`(세션 로그를 두는 곳)가 만들어집니다. 에이전트는 `AGENTS.md`를 읽고 시작하므로 따로 설정할 것이 없습니다. preset, 언어, 만들어지는 파일은 [프로젝트 생성과 갱신](docs/projects.ko.md)에 있습니다.
 
 3. 에이전트에서 프로젝트 폴더를 열고 세션을 시작하라고 말합니다.
 
@@ -83,7 +83,7 @@ Claude Code, Codex 같은 AI 에이전트와 함께 씁니다. 에이전트 없�
 
    > 세션 마감.
 
-   에이전트가 `elf check logs`로 빠진 figure나 형식 오류를 확인하고 결론을 제안합니다. 승인하면 `elf session close --from <파일>`로 마감합니다. 로그는 `2_Log/S/`에 그대로 있고, 상태가 complete로 바뀌며 `Registry.md`에 결론이 나옵니다.
+   에이전트가 `elf check logs`로 빠진 figure나 형식 오류를 확인하고 `elf session close --from <파일>`로 마감한 뒤 결론을 알려 줍니다. 로그는 `2_Log/S/`에 그대로 있고, 상태가 complete로 바뀌며 `Registry.md`에 결론이 나옵니다. 마감을 말하지 않아도 세션 목표와 다른 작업을 시작하면 에이전트가 끝난 세션을 닫고 새 세션을 엽니다. 결론은 `elf session close S001 --from <파일>`로 나중에 고칠 수 있습니다.
 
 에이전트 없이 쓸 때도 같은 명령을 씁니다. 절이나 결론을 파일에 적고 `--from`으로 넘깁니다.
 
@@ -147,7 +147,7 @@ Claude Code, Codex 같은 AI 에이전트와 함께 씁니다. 에이전트 없�
 |---|---|---|
 | 세션 시작 | "새 세션 생성. 목표는 파장별 SNR 비교." | `elf session new`로 로그와 Registry 행 생성. t01의 phase 1을 적고, 사용자가 승인하면 phase 2 실행 |
 | 조건 변경 | "광자 수 1e9로 올려서 다시." | t02에 t01 기준의 변경과 이유, 가설 기록. 실행 후 figure를 관찰 절에 넣고 예상과 비교 |
-| 작업 재개 | (한 달 뒤, 또는 대화를 새로 시작한 뒤) "SNR 비교 어디까지 했지?" | handoff와 `Registry.md`를 읽고 이어 감 |
+| 작업 재개 | (한 달 뒤, 또는 대화를 새로 시작한 뒤) "SNR 비교 어디까지 했지?" | `Registry.md`와 세션의 trial 목록을 읽고 이어 감 |
 | 근거 추적 | "Fig 3의 810 nm 결론, 근거가 뭐지?" | S012 t01~t03의 기록과 스크립트, 데이터 경로를 보여 줌 |
 | 논문 작성 | "지금까지 결론으로 원고 개요 작성." | Registry의 결론을 모아 `7_Paper/72_Drafts`에 작성 |
 
@@ -168,9 +168,8 @@ Claude Code, Codex 같은 AI 에이전트와 함께 씁니다. 에이전트 없�
 |---|---|
 | `S###`, `G###`, `t##` | 연구 세션, 거버넌스 세션, trial 번호. 로그, 스크립트, 데이터, figure가 같은 번호를 씁니다 |
 | delta | 직전 trial에서 바꾼 것과 바꾼 이유 |
-| handoff | 세션 헤더에 적는 현재 상태 한 줄. "유효한 결론; 남은 일; 참조" 형식이며 고칠 때는 줄 전체를 새로 씁니다 |
 | status | 로그 헤더의 `ongoing`, `complete`, `deprecated`. 로그는 옮기지 않으므로 기록이 유효한지는 status로 봅니다 |
-| Registry | `2_Log/S/`, `2_Log/G/`의 `Registry.md`. 로그 헤더에서 만드는 생성 파일이며 세션마다 한 줄(상태, 결론 또는 handoff) |
+| Registry | `2_Log/S/`, `2_Log/G/`의 `Registry.md`. 로그 헤더에서 만드는 생성 파일이며 세션마다 한 줄(상태, 결론. 진행 중인 세션은 목표) |
 | Deprecated | 사용자가 폐기하기로 정한 내용. 문서에서 지우고 원문은 `.elf/deprecated/`에 압축 보관하며 표기 줄이 남습니다. 현재 판단의 근거로 쓰지 않습니다 |
 
 ## 구성 요소
@@ -181,7 +180,7 @@ Claude Code, Codex 같은 AI 에이전트와 함께 씁니다. 에이전트 없�
 |---|---|---|
 | `AGENTS.md` | 에이전트가 처음 읽는 규칙 요약. 프로젝트 고유 규칙은 `0_Meta/ProjectRule.md`에 적습니다 | [프로젝트 생성과 갱신](docs/projects.ko.md) |
 | `elf check` | 설치와 설정, 관리 파일, 로그를 점검합니다. `elf session close`도 마감 전에 로그를 점검합니다 | [점검](docs/check.ko.md) |
-| `elf autoread` | 대화가 압축되거나 새로 시작된 뒤 에이전트가 규칙 요약과 handoff를 다시 읽게 합니다. Claude Code에서는 훅이 자동으로 실행합니다 | [규칙 다시 읽기](docs/autoread.ko.md) |
+| `elf autoread` | 대화가 압축되거나 새로 시작된 뒤 에이전트가 규칙 요약과 진행 중인 세션의 상태를 다시 읽게 합니다. Claude Code에서는 훅이 자동으로 실행합니다 | [규칙 다시 읽기](docs/autoread.ko.md) |
 | `elf deprecate` | 사용자가 폐기하기로 정한 내용을 지우고 원문을 압축 보관합니다 | [폐기](docs/deprecate.ko.md) |
 | 실행 전 승인 | 에이전트는 자동 실행 모드에서도 phase 1이 끝나면 사용자 승인을 받습니다 | `LogConvention.md` §5.1 |
 | 작성자 한 명 | 세션 로그 하나는 한 작성자(에이전트 또는 사용자)만 씁니다. 여러 에이전트가 함께 일하면 에이전트마다 세션을 따로 엽니다 | `EliRule.md` |

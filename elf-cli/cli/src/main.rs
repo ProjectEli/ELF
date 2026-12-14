@@ -29,7 +29,7 @@ enum Commands {
         #[arg(long)]
         force: bool,
         /// preset: full | exp | sw | minimal | qa — 연구 preset = 이름과 같은 주 모듈 + paper (full = 전체, minimal = 없음); qa = 질문 아카이브 / research presets = the module of the same name + paper; qa = question archive
-        /// (생략 시 full — 기존 ELF 폴더에 제자리 실행하면 그 config의 preset / omit = full, or the existing config's preset in place)
+        /// (생략 시 full — 기존 ELF 폴더에서 이름 없이 실행하면 그 config의 preset / omit = full, or the existing config's preset in place)
         #[arg(long, conflicts_with = "modules")]
         preset: Option<String>,
         /// custom 모듈 선택 / custom modules (쉼표 구분: hw,fab,sw,exp,paper) — preset 대신
@@ -281,11 +281,11 @@ enum SessionCmd {
         #[arg(long)]
         gov: bool,
     },
-    /// 세션 종료 / Close a session: status complete + conclusion (required) from a file
+    /// 세션 종료 / Close a session: status complete + conclusion (required) from a file; on a closed session (id given) = replace its conclusion, user_note
     Close {
-        /// 닫을 세션 ID / session id (S### or G###; 생략 시 진행 중 세션이 하나일 때 그것)
+        /// 닫을 세션 ID / session id (S### or G###; 생략 시 진행 중 세션이 하나일 때 그것; 종료된 세션을 고칠 때는 필수 / required to edit a closed session)
         id: Option<String>,
-        /// 종료 파일 / close file: YAML block with conclusion (required), user_note, handoff
+        /// 종료 파일 / close file: YAML block with conclusion (required), user_note
         #[arg(long, value_name = "FILE")]
         from: Option<std::path::PathBuf>,
         /// 호환용(무효과) / accepted for compatibility, no effect
@@ -320,7 +320,7 @@ enum TrialCmd {
         /// 대상 세션 / target session (S### or G### — 생략 시 진행 중 세션이 하나일 때 그것)
         #[arg(long)]
         session: Option<String>,
-        /// Phase 1 파일 / Phase 1 sections file (top YAML block: handoff only)
+        /// Phase 1 파일 / Phase 1 sections file
         #[arg(long, value_name = "FILE")]
         from: Option<std::path::PathBuf>,
     },
@@ -331,7 +331,7 @@ enum TrialCmd {
         /// 대상 세션 / target session (S### or G###)
         #[arg(long)]
         session: Option<String>,
-        /// 절 파일 / sections file (one phase; top YAML block: handoff only)
+        /// 절 파일 / sections file (one phase)
         #[arg(long, value_name = "FILE")]
         from: std::path::PathBuf,
     },
@@ -376,7 +376,7 @@ fn main() {
             // mode: 무명, `--here`, `.` → 현재 폴더 in-place (P018 name-presence)
             let dot = name.as_deref() == Some(".");
             let in_place = here || name.is_none() || dot;
-            // 제자리 도입: 기존 `.elf/config.json`(manifest 없는 구버전 포함)의 name, preset, lang을 기본값으로 (S042 t04)
+            // 현재 폴더 도입: 기존 `.elf/config.json`(manifest 없는 구버전 포함)의 name, preset, lang을 기본값으로 (S042 t04)
             let existing: Option<serde_json::Value> = if in_place {
                 std::fs::read_to_string(cwd.join(".elf").join("config.json"))
                     .ok()
@@ -978,7 +978,12 @@ fn main() {
                         for w in &r.warnings {
                             println!("[elf] warn: {w}");
                         }
-                        println!("[elf] closed {} ({}) — status complete, Registry.md updated (the file is not moved)", r.id, r.log_rel);
+                        if r.edited {
+                            println!("[elf] updated {} ({}) — conclusion, user_note replaced from the file; status stays complete, Registry.md updated", r.id, r.log_rel);
+                        } else {
+                            println!("[elf] closed {} ({}) — status complete, Registry.md updated (the file is not moved)", r.id, r.log_rel);
+                            println!("[elf] next: tell the user which session was closed and its conclusion; to correct it later: `elf session close {} --from <file>` (LogConvention §5.2)", r.id);
+                        }
                     }
                     Err(e) => session_exit(e, "elf session close <S###|G###>"),
                 }
@@ -1070,8 +1075,12 @@ fn main() {
                             println!("[elf] note: a rerun or a change that reflects these results is a new trial (LogConvention §2)");
                         }
                     }
-                    if r.handoff_replaced {
-                        println!("[elf] header handoff replaced from the file's YAML block");
+                    if r.handoff_ignored {
+                        println!("[elf] note: {}", session::HANDOFF_IGNORED);
+                    }
+                    if let Some(g) = r.goal.as_deref().filter(|g| !g.trim().is_empty()) {
+                        println!("[elf] session goal: {g}");
+                        println!("[elf] note: work outside this goal belongs in a new session (`elf session new`); ask the user when unsure (LogConvention §5)");
                     }
                 }
                 Err(e) => session_exit(e, "elf trial new|write --session <S###|G###>"),

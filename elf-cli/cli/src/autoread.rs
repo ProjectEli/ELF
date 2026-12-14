@@ -34,8 +34,12 @@ const HOOK_CMD_MARKER: &str = "elf autoread hook";
 const MARKER_TTL_SECS: u64 = 24 * 3600;
 /// digest에 싣는 활성 세션 상한 (실측: Mastication 활성 27개 — 전수 주입은 토큰 과다. S031 t01)
 const ACTIVE_LIMIT: usize = 5;
-/// Handoff 절단 길이(chars) (실측: S200 Handoff 700자+ — 라우팅 정보로는 선두면 충분. S031 t01)
+/// Handoff 절단 길이(chars) — 이전 형식 저장소의 Handoff 목록에만 씀(실측: S200 Handoff 700자+. S031 t01)
 const HANDOFF_TRUNC: usize = 200;
+/// 진행 중 세션 표시의 절단 길이(chars): goal, 마지막 trial 제목, 마지막 해석 첫 줄(v3.11 S066 t02)
+const GOAL_TRUNC: usize = 120;
+const TITLE_TRUNC: usize = 80;
+const RESULT_TRUNC: usize = 160;
 /// digest 전체 상한(chars). Claude Code는 훅 출력(stdout, additionalContext)이 10,000자를 넘으면
 /// 파일로 저장하고 앞 2,000자만 전달함(hooks 문서 "Output limits") — 넘치는 부분은 오류 없이 빠지므로
 /// digest 전체를 이 아래로 유지(S044 t28). 넘칠 수 있는 것은 선언 fulltext뿐이라 fulltext만 줄임.
@@ -157,7 +161,7 @@ fn write_config_flag(root: &Path, on: bool) -> Result<(), AutoreadError> {
 fn claude_hook_rows() -> [(&'static str, Option<&'static str>, String); 2] {
     [
         // SessionStart 4-matcher 전부: compact, resume, clear = 컨텍스트 경계, startup = 새 세션.
-        // 새 세션도 LogConvention §0 핵심 요약과 진행 중 Handoff를 첫 프롬프트에 받음(S044 t29 —
+        // 새 세션도 LogConvention §0 핵심 요약과 진행 중 세션의 상태를 첫 프롬프트에 받음(S044 t29 —
         // CLAUDE.md→@AGENTS.md 체인은 AGENTS만 싣고 LogConvention은 싣지 않음).
         ("SessionStart", Some("startup|compact|resume|clear"), format!("{HOOK_CMD_MARKER} session-start")),
         ("UserPromptSubmit", None, format!("{HOOK_CMD_MARKER} prompt")),
@@ -510,12 +514,12 @@ pub fn pending_banner_for(cwd: &Path, session_id: Option<&str>) -> Option<String
     // 재구성이 하나라도 있으면 재구성 문구(더 강한 경고), 전부 startup이면 시작 문구
     if sources.iter().all(|s| s == "startup") {
         Some(
-            "autoread: new session — run `elf autoread` for the core rules (LogConvention §0) and the active session Handoff before substantive work"
+            "autoread: new session — run `elf autoread` for the core rules (LogConvention §0) and the state of the ongoing sessions before substantive work"
                 .to_string(),
         )
     } else {
         Some(
-            "autoread: context was reconstructed — run `elf autoread` for the governance digest (re-read the active session Handoff before substantive work)"
+            "autoread: context was reconstructed — run `elf autoread` for the governance digest (re-read the state of the ongoing sessions before substantive work)"
                 .to_string(),
         )
     }
@@ -529,7 +533,7 @@ pub fn build_digest(root: &Path, source: &str) -> String {
 }
 
 /// 거버넌스 digest 조립. 원천: 루트 `AGENTS.md` 상시 의무 절 + LogConvention §0 핵심 요약 +
-/// 활성 세션 Handoff(2_Log 스캔) + validate 카운트 + (선언 시) fulltext. 전체는 `DIGEST_CAP` 아래
+/// 진행 중 세션의 상태(2_Log 스캔, trial에서 읽음) + validate 카운트 + (선언 시) fulltext. 전체는 `DIGEST_CAP` 아래
 /// (Claude Code 훅 출력 상한) — 넘칠 수 있는 fulltext만 남은 예산 안에서 자르거나 뺌.
 /// `claude_code` = 읽는 쪽이 Claude Code(훅 경로, 세션 ID가 있는 수동 실행): Claude Code는 시작과 재구성
 /// 뒤 루트 CLAUDE.md를 다시 읽으므로, `@AGENTS.md` import가 유효하면 상시 의무 블록은 1줄 안내로 대신함
@@ -584,14 +588,25 @@ pub fn build_digest_for(root: &Path, source: &str, claude_code: bool) -> String 
     if let Some(h) = crate::version::update_hint(root) {
         out.push_str(&format!("\n({h})\n"));
     }
-    let sessions = if legacy { crate::legacy::active_session_handoffs(root) } else { active_session_handoffs(root) };
+    // 진행 중 세션: 새 구조 = trial에서 읽은 상태(goal, 마지막 trial과 Phase, 마지막 해석 첫 줄 — v3.11 S066 t02),
+    // 이전 형식 = 헤더 Handoff 앞부분(2.27.4 방식 그대로)
+    let sessions: Vec<String> = if legacy {
+        crate::legacy::active_session_handoffs(root)
+            .into_iter()
+            .map(|(id, handoff)| format!("{id}: {}\n", cut(&handoff, HANDOFF_TRUNC)))
+            .collect()
+    } else {
+        active_session_states(root)
+    };
     if !sessions.is_empty() {
-        out.push_str("\n--- active sessions (newest first; Handoff truncated) ---\n");
+        out.push_str(if legacy {
+            "\n--- active sessions (newest first; Handoff truncated) ---\n"
+        } else {
+            "\n--- ongoing sessions (newest first; state read from the trials) ---\n"
+        });
         let shown = sessions.len().min(ACTIVE_LIMIT);
-        for (id, handoff) in sessions.iter().take(ACTIVE_LIMIT) {
-            let h: String = handoff.chars().take(HANDOFF_TRUNC).collect();
-            let ellipsis = if handoff.chars().count() > HANDOFF_TRUNC { "…" } else { "" };
-            out.push_str(&format!("{id}: {h}{ellipsis}\n"));
+        for s in sessions.iter().take(ACTIVE_LIMIT) {
+            out.push_str(s);
         }
         if sessions.len() > shown {
             out.push_str(&format!("(+{} more active)\n", sessions.len() - shown));
@@ -621,11 +636,11 @@ pub fn build_digest_for(root: &Path, source: &str, claude_code: bool) -> String 
     // 말미 지시 — 명령형(실측 결과: soft "re-align"만으로는 전문 재독 미달).
     if injected_fulltext {
         out.push_str(
-            "\nnext: the full text of the declared canonical rules is included above — apply them; do not act on the compact summary alone. Before your first substantive action, also read the full header (Handoff) of the session log you are working in; keep Phase discipline (LogConvention §5.1) and embed figures immediately (§2).\n",
+            "\nnext: the full text of the declared canonical rules is included above — apply them; do not act on the compact summary alone. Before your first substantive action, also read the goal and trial list of the session you are working in (`elf log show <ID>`, then `elf log show <ID> tNN` for the last trial); keep Phase discipline (LogConvention §5.1) and embed figures immediately (§2).\n",
         );
     } else {
         out.push_str(
-            "\nnext: before your first substantive action (1) read the full header (Handoff) of the session log you are working in, and (2) Read in full the task-relevant canonical rule documents under `.elf/managed/` and `0_Meta/ProjectRule.md` (follow the project's rule on which documents to read, if it defines one); keep Phase discipline (LogConvention §5.1) and embed figures immediately (§2).\n",
+            "\nnext: before your first substantive action (1) read the goal and trial list of the session you are working in (`elf log show <ID>`, then `elf log show <ID> tNN` for the last trial), and (2) Read in full the task-relevant canonical rule documents under `.elf/managed/` and `0_Meta/ProjectRule.md` (follow the project's rule on which documents to read, if it defines one); keep Phase discipline (LogConvention §5.1) and embed figures immediately (§2).\n",
         );
     }
     out
@@ -733,20 +748,43 @@ pub(crate) fn logconv_core(root: &Path) -> CoreSummary {
     }
 }
 
-/// 진행 중 세션 (id, handoff) — `2_Log/S/`, `2_Log/G/`의 YAML 헤더 status `ongoing`. G 먼저(거버넌스 작업이 규칙에 영향), 이어서 번호 내림차순.
-fn active_session_handoffs(root: &Path) -> Vec<(String, String)> {
-    let mut rows: Vec<(crate::logs::Series, u32, String, String)> = Vec::new();
+/// n자까지 자르고, 잘랐으면 `…`.
+fn cut(s: &str, n: usize) -> String {
+    if s.chars().count() <= n { s.to_string() } else { format!("{}…", s.chars().take(n).collect::<String>()) }
+}
+
+/// 진행 중 세션의 상태(세션당 최대 3줄) — `2_Log/S/`, `2_Log/G/`의 YAML 헤더 status `ongoing`. G 먼저(거버넌스 작업이
+/// 규칙에 영향), 이어서 번호 내림차순. 헤더 handoff 대신 도구가 trial에서 읽음(v3.11 S066 t02):
+/// goal / trial 수, Phase 2 없는 trial, 마지막 trial과 Phase / 마지막으로 Phase 2를 쓴 trial의 해석 첫 줄.
+fn active_session_states(root: &Path) -> Vec<String> {
+    let mut rows: Vec<(crate::logs::Series, u32, String)> = Vec::new();
     for l in crate::logs::scan_all(root) {
         let Ok(content) = fs::read_to_string(&l.path) else { continue };
-        let Ok((h, _)) = crate::header::parse(&content) else { continue };
+        let Ok((h, at)) = crate::header::parse(&content) else { continue };
         if h.status != crate::header::Status::Ongoing {
             continue;
         }
-        let handoff = if h.handoff.is_empty() { "-".to_string() } else { h.handoff };
-        rows.push((l.series, l.num, l.id, handoff));
+        let p = crate::logcmd::progress(&content[at..]);
+        let mut s = format!("{} goal: {}\n", l.id, if h.goal.is_empty() { "-".to_string() } else { cut(&h.goal, GOAL_TRUNC) });
+        match &p.last {
+            None => s.push_str("  trials 0\n"),
+            Some((title, phase)) => {
+                let pending = if p.pending.is_empty() {
+                    String::new()
+                } else {
+                    let more = if p.pending.len() > 5 { format!(" +{}", p.pending.len() - 5) } else { String::new() };
+                    format!(" (without Phase 2: {}{more})", p.pending.iter().take(5).cloned().collect::<Vec<_>>().join(", "))
+                };
+                s.push_str(&format!("  trials {}{pending}; last {} · {phase}\n", p.trials, cut(title, TITLE_TRUNC)));
+            }
+        }
+        if let Some((id, first)) = &p.last_result {
+            s.push_str(&format!("  last result ({id}): {}\n", cut(first, RESULT_TRUNC)));
+        }
+        rows.push((l.series, l.num, s));
     }
     rows.sort_by_key(|r| (std::cmp::Reverse(r.0 == crate::logs::Series::G), std::cmp::Reverse(r.1)));
-    rows.into_iter().map(|(_, _, id, h)| (id, h)).collect()
+    rows.into_iter().map(|(_, _, s)| s).collect()
 }
 
 #[cfg(test)]

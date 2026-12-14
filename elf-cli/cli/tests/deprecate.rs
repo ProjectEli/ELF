@@ -71,3 +71,30 @@ fn e2e_exit_codes_and_usage() {
     assert!(String::from_utf8_lossy(&dry.stdout).contains("dry-run — nothing written"));
     assert!(!root.join(".elf/deprecated").exists());
 }
+
+/// v3.11(S066 t02): 세션 전체 폐기 = 사유와 대체를 conclusion에 기록(헤더 handoff 없음). 복원 = 원래 헤더.
+/// 3.10 이전에 만든 로그(7키)는 handoff 값을 비웠다가 복원 때 되돌림.
+#[test]
+fn e2e_whole_session_reason_goes_to_conclusion() {
+    for seven in [false, true] {
+        let tmp = tempdir().unwrap();
+        let root = project(tmp.path());
+        let p = root.join("2_Log/S/S001_log.md");
+        if seven {
+            fs::write(&p, fs::read_to_string(&p).unwrap().replace("conclusion: ''", "handoff: '옛 상태; 미완료 = X'\nconclusion: ''")).unwrap();
+        }
+        let before = fs::read_to_string(&p).unwrap();
+        let out = elf(&root, &["deprecate", "S001", "--reason", "조건 오류", "--replaced-by", "S002"]);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let after = fs::read_to_string(&p).unwrap();
+        assert!(after.contains("status: deprecated\n") && after.contains("conclusion: '폐기 S001-D01: 조건 오류, 대체 = S002'\n"), "{after}");
+        assert_eq!(after.contains("handoff: ''\n"), seven, "{after}");
+        assert!(!after.contains("옛 상태") && !after.contains("틀린 가설"));
+        assert!(fs::read_to_string(root.join("2_Log/S/Registry.md")).unwrap().contains("| deprecated | 폐기 S001-D01: 조건 오류, 대체 = S002 |"));
+        let chk = elf(&root, &["check", "logs"]);
+        assert!(String::from_utf8_lossy(&chk.stdout).contains("0 issue(s), 0 warning(s)"), "{}", String::from_utf8_lossy(&chk.stdout));
+        assert!(elf(&root, &["deprecate", "--restore", "S001-D01"]).status.success());
+        let strip = |s: &str| s.lines().filter(|l| !l.starts_with("modified:")).collect::<Vec<_>>().join("\n");
+        assert_eq!(strip(&fs::read_to_string(&p).unwrap()), strip(&before));
+    }
+}

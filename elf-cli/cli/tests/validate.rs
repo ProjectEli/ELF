@@ -121,15 +121,32 @@ fn earlier_layout_is_one_issue_pointing_to_update() {
     assert!(r.lines[0].contains("earlier log layout") && r.lines[0].contains("elf update"));
 }
 
-/// 완료 로그의 헤더 값은 닫는 때만 검사(v3.2, SOMG 제안 E2) — check logs는 conclusion 빔, handoff 미완료를 경고하지 않음.
+/// 완료 로그의 헤더 값은 닫는 때만 검사(v3.2, SOMG 제안 E2) — check logs는 conclusion 빔, 3.10 이전 로그의 handoff 미완료를 경고하지 않음.
 #[test]
 fn complete_log_header_values_are_not_rechecked() {
     let tmp = tempdir().unwrap();
     let root = new_project(tmp.path());
-    let c = fs::read_to_string(log(&root)).unwrap().replace("status: ongoing", "status: complete").replace("handoff: ''", "handoff: '정리; 미완료 = 표 수정; 참조 t01'");
+    let c = fs::read_to_string(log(&root)).unwrap().replace("status: ongoing", "status: complete").replace("conclusion: ''", "handoff: '정리; 미완료 = 표 수정; 참조 t01'\nconclusion: ''");
     fs::write(log(&root), c).unwrap();
     let (_, _, l) = lines(&root);
     assert!(!l.contains("conclusion is empty while complete") && !l.contains("pending items"), "{l}");
+}
+
+/// v3.11(S066 t02): 폐기한 세션의 사유와 대체 = conclusion. 3.11 전에 폐기한 기록(7키, 사유가 handoff)도 유효.
+/// 사유와 함께 폐기 전 값이 남았거나 user_note가 차 있으면 경고.
+#[test]
+fn deprecated_log_header_values() {
+    let tmp = tempdir().unwrap();
+    let root = new_project(tmp.path());
+    let base = fs::read_to_string(log(&root)).unwrap().replace("status: ongoing", "status: deprecated");
+    let warned = |text: String| {
+        fs::write(log(&root), text).unwrap();
+        lines(&root).2.contains("a deprecated log keeps only the deprecation reason")
+    };
+    assert!(!warned(base.replace("conclusion: ''", "conclusion: '폐기 S001-D01: 조건 오류'")));
+    assert!(!warned(base.replace("conclusion: ''", "handoff: '폐기 S001-D01: 조건 오류'\nconclusion: ''")));
+    assert!(warned(base.replace("conclusion: ''", "handoff: '폐기 S001-D01: 조건 오류'\nconclusion: '옛 결론'")));
+    assert!(warned(base.replace("conclusion: ''", "conclusion: '폐기 S001-D01: 조건 오류'").replace("user_note: ''", "user_note: '메모'")));
 }
 
 #[test]

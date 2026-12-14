@@ -36,9 +36,9 @@ pub(crate) struct Words {
     pub whole_session: &'static str,
     /// 단위: 문서 전체
     pub whole_doc: &'static str,
-    /// trial 흔적 제목 `## tNN: (폐기 ID)`, handoff `폐기 ID`
+    /// trial 흔적 제목 `## tNN: (폐기 ID)`, 세션 conclusion `폐기 ID`
     pub deprecated: &'static str,
-    /// handoff `, 대체 = …`
+    /// 세션 conclusion `, 대체 = …`
     pub replaced_eq: &'static str,
 }
 
@@ -641,8 +641,9 @@ fn deprecate_whole(root: &Path, rel: &str, text: &str, o: &DeprecateOptions) -> 
         if let Some(r) = o.replaced_by.as_deref().filter(|r| !r.trim().is_empty()) {
             ho.push_str(&format!(", {} {}", w.replaced_eq, header::one_line(r)));
         }
-        h.handoff = ho;
-        h.conclusion.clear();
+        // 사유와 대체 = conclusion(v3.11 S066 t02: 헤더 handoff 없음). 7키 로그의 handoff 값은 비움(원래 값은 meta에)
+        h.conclusion = ho;
+        h.handoff.clear();
         h.user_note.clear();
         h.modified = o.date.clone();
         (format!("{}{title}\n\n{mark}\n", header::render(&h)), body.to_string())
@@ -1012,7 +1013,7 @@ mod tests {
         let text = fs::read_to_string(root.join("2_Log/S/S001_log.md")).unwrap();
         let (h, _) = header::parse(&text).unwrap();
         assert_eq!(h.status, Status::Deprecated);
-        assert!(h.handoff.starts_with("폐기 S001-D01: 조건 오류"));
+        assert!(h.conclusion.starts_with("폐기 S001-D01: 조건 오류") && !h.has_handoff);
         assert!(!text.contains("### 목표"));
         assert!(fs::read_to_string(root.join("2_Log/S/Registry.md")).unwrap().contains("| deprecated |"));
         assert!(matches!(run_deprecate(root, &opts("S001")), Err(DeprecateError::Refuse(_))));

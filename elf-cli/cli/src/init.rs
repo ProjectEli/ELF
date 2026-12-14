@@ -5,7 +5,7 @@
 //! 바이트 그대로 배치해야 stamp 해시 비교(update 편집감지)가 성립한다. 치환은 user tier에만 허용.
 //!
 //! 모드 (P018): `run_init`(subfolder, 기존) = `parent/<name>` 신규. `run_init_ex`(in_place) =
-//! `parent`(cwd) 제자리 비파괴 — 기존 파일 미덮어쓰기(누락분만; managed/hybrid 충돌은 `<dest>.elf-new`).
+//! `parent`(cwd) 현재 폴더 도입은 비파괴 — 기존 파일 미덮어쓰기(누락분만; managed/hybrid 충돌은 `<dest>.elf-new`).
 
 use std::fs;
 use std::io;
@@ -75,7 +75,7 @@ pub struct InitReport {
     pub skipped: Vec<String>,
     /// managed/hybrid 충돌 → `<dest>.elf-new`로 병기한 dest
     pub elf_new: Vec<String>,
-    /// 제자리 도입 안내(기존 config 보존, S001 미생성 등)
+    /// 현재 폴더 도입 안내(기존 config 보존, S001 미생성 등)
     pub notes: Vec<String>,
 }
 
@@ -86,7 +86,7 @@ pub fn run_init(parent: &Path, opts: &InitOptions) -> Result<PathBuf, InitError>
 
 /// ELF 프로젝트 scaffold.
 /// - `in_place=false`: `parent/<name>` 신규 생성(기존 존재 시 거부) — 기존 동작.
-/// - `in_place=true` : `parent`(=cwd) 제자리. `.elf/manifest.json` 존재 시 거부(→`update`).
+/// - `in_place=true` : `parent`(=cwd) 현재 폴더에 도입. `.elf/manifest.json` 존재 시 거부(→`update`).
 ///   기존 파일은 **절대 덮어쓰지 않음**(누락분만 추가; managed/hybrid 충돌은 `<dest>.elf-new`).
 /// - `dry_run`: FS 미기록(plan만 산출). `force`: 기존 파일도 덮어씀.
 pub fn run_init_ex(
@@ -110,7 +110,7 @@ pub fn run_init_ex(
         return Err(InitError::TargetExists(target));
     }
 
-    // 제자리 도입 전에 세션 기록 유무를 판정(이후 배치하는 Registry 템플릿의 예시 행과 구분 — S042 t04)
+    // 현재 폴더 도입 전에 세션 기록 유무를 판정(이후 배치하는 Registry 템플릿의 예시 행과 구분 — S042 t04)
     let had_session_records = in_place && crate::session::has_session_records(&target);
 
     // preset에 따라 계보 manifest 선택 — qa=질문 아카이브, 그 외=연구(general은 v2.27 삭제 — 미지 preset으로 거부)
@@ -252,7 +252,7 @@ pub fn run_init_ex(
         let elf_dir = target.join(".elf");
         fs::create_dir_all(&elf_dir)?;
         // preset = 계보 정체성 영속화 — update/status가 이 값으로 정본 세트를 선택 (S026).
-        // 제자리 도입: 기존 config의 키(created, tsa, autoread 등)를 보존하고 name, lang, preset만 설정(S042 t04).
+        // 현재 폴더 도입: 기존 config의 키(created, tsa, autoread 등)를 보존하고 name, lang, preset만 설정(S042 t04).
         // `--modules` = preset `custom` + `modules` 목록(실제 모듈과 표기 일치).
         let mut config = match fs::read_to_string(elf_dir.join("config.json"))
             .ok()

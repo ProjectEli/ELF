@@ -615,14 +615,16 @@ pub fn run_validate_opts(root: &Path, fix: bool) -> Result<ValidateReport, Valid
                             report.warn(format!("{fname}: goal is empty while ongoing"));
                         }
                     }
-                    // 완료 로그의 헤더 값(conclusion 빔, handoff 미완료)은 닫는 때만 검사(`session close` — conclusion 필수,
-                    // handoff 미완료 경고). 닫힌 뒤에는 고칠 명령이 없는 지난 기록이고, 이관 전 기록인지는 결정론적으로
+                    // 완료 로그의 헤더 값(conclusion 빔)은 닫는 때만 검사(`session close` — conclusion 필수,
+                    // Phase 2 없는 trial 경고). 닫힌 뒤에는 고칠 명령이 없는 지난 기록이고, 이관 전 기록인지는 결정론적으로
                     // 가릴 수 없음(v3.2 S048, SOMG 제안 E2)
                     Status::Complete => {}
+                    // 폐기 사유와 대체 = conclusion(3.11~), 그 전에 폐기한 기록은 handoff. 둘 다 차 있으면 폐기 전
+                    // conclusion이 남은 것
                     Status::Deprecated => {
-                        if !h.conclusion.is_empty() || !h.user_note.is_empty() {
+                        if !h.user_note.is_empty() || (!h.conclusion.is_empty() && !h.handoff.is_empty()) {
                             report.warn(format!(
-                                "{fname}: a deprecated log keeps conclusion and user_note empty (LogConvention §6)"
+                                "{fname}: a deprecated log keeps only the deprecation reason in conclusion (in handoff when deprecated before 3.11) and an empty user_note (LogConvention §6)"
                             ));
                         }
                     }

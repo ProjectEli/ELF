@@ -360,6 +360,20 @@ pub fn run_update_with(root: &Path, opts: &UpdateOptions, preview: Option<&Path>
             fs::remove_file(root.join(".elf").join("version"))?;
             report.note("removed .elf/version (the version is now elf_version in .elf/manifest.json)".into());
         }
+        // 생성 파일(Registry.md, 탐색기 nesting)을 이 판의 형식으로 다시 만듦(v3.11 S066 t02: 열 이름과 진행 중 세션
+        // 표시가 바뀜). 이관한 경우는 이관이 이미 만듦. 그러지 않으면 다음 로그 명령까지 `check logs`가 경고함.
+        if !migrated && crate::logs::legacy_markers(root).is_empty() {
+            let regs: Vec<PathBuf> =
+                crate::logs::Series::ALL.iter().map(|s| root.join(crate::logs::registry_rel(*s))).collect();
+            let before: Vec<Option<String>> = regs.iter().map(|p| fs::read_to_string(p).ok()).collect();
+            for w in crate::logs::refresh(root)? {
+                report.warn(w);
+            }
+            let after: Vec<Option<String>> = regs.iter().map(|p| fs::read_to_string(p).ok()).collect();
+            if before != after {
+                report.note("Registry.md regenerated from the log headers (format of this version)".into());
+            }
+        }
     }
 
     // autoread 훅 보장 (기본 켬의 "설치 자동화" 지점 — S031 t06): config on(부재=on)이면

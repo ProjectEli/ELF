@@ -35,17 +35,17 @@
 |------|------|--------|
 | `ongoing` | 지금 작성, 수정 중인 세션(예: `2_Log/S/S014_log.md`) | 현재 작업의 근거 |
 | `complete` | 종료된 세션. 유효한 기록이며 과거 결론, 경로를 추적할 때 참조 | 읽기 허용 |
-| `deprecated` | 폐기한 세션. 헤더 7키와 제목 줄(폐기 사유와 대체)만 남음 | 흔적만 있음. 원문은 보관 파일(§4) |
+| `deprecated` | 폐기한 세션. 헤더와 제목 줄만 남음(폐기 사유와 대체는 conclusion) | 흔적만 있음. 원문은 보관 파일(§4) |
 
 | 시점 | 동작 | 도구 |
 |------|------|------|
 | 세션 시작 | `2_Log/S/S###_log.md`(거버넌스는 `2_Log/G/G###_log.md`) 생성, status `ongoing`, goal 기록 | `elf session new --goal`(`--gov`) |
 | trial 쓰기 | Phase 1과 Phase 2를 파일로 받아 씀. 로그 손 편집은 내용 절의 오탈자 정도로 자제 | `elf trial new`, `elf trial write`(LogConvention §5.1) |
-| 세션 종료 | status `complete`, conclusion과 user_note 기록(사용자 승인 뒤), `Registry.md`와 탐색기 설정 갱신. 파일은 옮기지 않으므로 상대 링크도 그대로 | `elf session close --from` |
+| 세션 종료 | status `complete`, conclusion과 user_note 기록, `Registry.md`와 탐색기 설정 갱신. 파일은 옮기지 않으므로 상대 링크도 그대로 | `elf session close --from` |
 | 폐기 | 문서 전체, trial, 절, 표시 블록, 줄 범위의 원문을 지우고 압축 보관, 원래 자리에 흔적(표기 줄) | `elf deprecate` |
 | 복원 | 보관 파일의 원문과 원래 값으로 되돌림 | `elf deprecate --restore` |
 
-- 목록: `2_Log/S/Registry.md`, `2_Log/G/Registry.md`는 헤더에서 elf가 만드는 생성 파일(세션, status, 결론 또는 handoff). 세션 상태를 볼 때 사람이 가장 먼저 보는 곳이며, 직접 편집하지 않음. 예전의 Session Registry(`2_Log/Wiki/Session_Registry.tsv`)를 대신함.
+- 목록: `2_Log/S/Registry.md`, `2_Log/G/Registry.md`는 헤더에서 elf가 만드는 생성 파일(세션, status, 결론. 진행 중은 목표). 세션 상태를 볼 때 사람이 가장 먼저 보는 곳이며, 직접 편집하지 않음. 예전의 Session Registry(`2_Log/Wiki/Session_Registry.tsv`)를 대신함.
 - 탐색기: VS Code file nesting 설정으로 진행 중 로그만 펼쳐 보이고 나머지는 `Registry.md` 아래로 접힘(LogConvention §1).
 
 ### 2.2 계획 문서

@@ -80,7 +80,7 @@ fn close_writes_header_keeps_file_in_place_and_reports_scoped_findings() {
     run_session_new(&root, &opts("a", false)).unwrap();
     let p = root.join("2_Log/S/S001_log.md");
     fs::write(&p, format!("{}\n## t01: x\n\n### 목표 (Goal)\n- g\n\n### 관찰 (Observation)\n- o\n", fs::read_to_string(&p).unwrap())).unwrap();
-    assert!(matches!(close(&root, None, None), Err(SessionError::Rejected(v)) if v.iter().any(|x| x.contains("approval"))));
+    assert!(matches!(close(&root, None, None), Err(SessionError::Rejected(v)) if v.iter().any(|x| x.contains("LogConvention §5.2")) && !v.iter().any(|x| x.contains("approval"))));
     let r = close(&root, None, Some("---\nconclusion: '결론'\nuser_note: ''\n---\n")).unwrap();
     assert_eq!(r.log_rel, "2_Log/S/S001_log.md");
     assert!(r.warnings.iter().any(|w| w.contains("check (S001)") && w.contains("가설")), "{:?}", r.warnings);
@@ -88,6 +88,39 @@ fn close_writes_header_keeps_file_in_place_and_reports_scoped_findings() {
     assert_eq!((h.status, h.conclusion.as_str()), (Status::Complete, "결론"));
     assert!(p.is_file(), "not moved");
     assert!(!root.join("2_Log/Archive").exists());
+}
+
+/// v3.11(S066 t01): 종료된 세션에 다시 실행 = conclusion, user_note 교체(status 그대로). 폐기된 세션 = 거부.
+#[test]
+fn close_on_a_complete_session_replaces_conclusion_and_user_note() {
+    let tmp = tempdir().unwrap();
+    let root = new_project(tmp.path());
+    run_session_new(&root, &opts("a", false)).unwrap();
+    let p = root.join("2_Log/S/S001_log.md");
+    let r = close(&root, None, Some("---\nconclusion: '처음 결론'\n---\n")).unwrap();
+    assert!(!r.edited);
+    // ID 없이 = 진행 중 세션이 없으므로 대상 없음(종료된 세션을 고치려면 ID 필수)
+    assert!(matches!(close(&root, None, Some("---\nconclusion: 'x'\n---")), Err(SessionError::NoOpenSession)));
+    // conclusion만 교체
+    let r = close(&root, Some("S001"), Some("---\nconclusion: '고친 결론'\n---\n")).unwrap();
+    assert!(r.edited);
+    let (h, _) = header::parse(&fs::read_to_string(&p).unwrap()).unwrap();
+    assert_eq!((h.status, h.conclusion.as_str(), h.user_note.as_str()), (Status::Complete, "고친 결론", ""));
+    // user_note만 교체(conclusion 그대로)
+    close(&root, Some("S001"), Some("---\nuser_note: '다음은 5층'\n---\n")).unwrap();
+    let (h, _) = header::parse(&fs::read_to_string(&p).unwrap()).unwrap();
+    assert_eq!((h.status, h.conclusion.as_str(), h.user_note.as_str()), (Status::Complete, "고친 결론", "다음은 5층"));
+    assert!(fs::read_to_string(root.join("2_Log/S/Registry.md")).unwrap().contains("고친 결론"));
+    // 빈 conclusion, 바꿀 키 없음, 허용되지 않은 키 = 거부(아무것도 쓰지 않음)
+    for bad in ["---\nconclusion: ''\n---\n", "---\nhandoff: 'x'\n---\n", "---\ngoal: 'x'\n---\n"] {
+        assert!(matches!(close(&root, Some("S001"), Some(bad)), Err(SessionError::Rejected(_))), "{bad}");
+    }
+    let (h, _) = header::parse(&fs::read_to_string(&p).unwrap()).unwrap();
+    assert_eq!(h.conclusion, "고친 결론");
+    // 폐기된 세션 = 거부
+    let text = fs::read_to_string(&p).unwrap().replace("status: complete", "status: deprecated");
+    fs::write(&p, text).unwrap();
+    assert!(matches!(close(&root, Some("S001"), Some("---\nconclusion: 'y'\n---")), Err(SessionError::Rejected(v)) if v[0].contains("deprecated")));
 }
 
 #[test]
@@ -140,6 +173,18 @@ fn e2e_session_new_and_close() {
         .unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     assert!(String::from_utf8_lossy(&out.stdout).contains("status complete"));
+    // 종료된 세션 고치기(ID 지정)
+    fs::write(&f, "---\nconclusion: '810 nm 최적(재확인)'\n---\n").unwrap();
+    let out = assert_cmd::Command::cargo_bin("elf")
+        .unwrap()
+        .env("ELF_DISPATCH", "off")
+        .args(["session", "close", "S001", "--from"])
+        .arg(&f)
+        .current_dir(&root)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(String::from_utf8_lossy(&out.stdout).contains("updated S001"));
 }
 
 #[test]
@@ -152,4 +197,23 @@ fn e2e_outside_project_exits_1() {
         .current_dir(tmp.path())
         .assert()
         .code(1);
+}
+
+/// v3.11(S066 t02): 같은 구조의 `elf update`도 Registry.md를 이 판의 형식으로 다시 만듦(열 이름, 진행 중 = goal).
+/// 그러지 않으면 갱신 직후 `check logs`가 "Registry.md differs" 경고를 냄.
+#[test]
+fn update_regenerates_a_stale_registry() {
+    let tmp = tempdir().unwrap();
+    let root = new_project(tmp.path());
+    run_session_new(&root, &opts("a", false)).unwrap();
+    let reg = root.join("2_Log/S/Registry.md");
+    let fresh = fs::read_to_string(&reg).unwrap();
+    let stale = fresh.replace("| 세션 | status | 결론(진행 중은 목표) |", "| 세션 | status | 결론 또는 handoff |").replace("| a 목표 |", "| - |");
+    assert_ne!(stale, fresh);
+    fs::write(&reg, &stale).unwrap();
+    assert!(elf_cli::validate::run_validate(&root).unwrap().warnings > 0, "stale Registry is reported");
+    let r = elf_cli::update::run_update(&root, &elf_cli::update::UpdateOptions { dry_run: false, force: false }).unwrap();
+    assert_eq!(fs::read_to_string(&reg).unwrap(), fresh);
+    assert!(format!("{r:?}").contains("Registry.md regenerated"), "{r:?}");
+    assert_eq!(elf_cli::validate::run_validate(&root).unwrap().warnings, 0);
 }

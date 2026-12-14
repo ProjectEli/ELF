@@ -1125,7 +1125,8 @@ pub fn plan(root: &Path, decisions: &BTreeMap<String, String>, today: &str) -> i
             renumbered.push(format!("{old_id} → {new_id} ({})", s.old_rel));
         }
 
-        let mut h = Header { created, modified, status, goal, handoff, conclusion, user_note: String::new() };
+        // 이관은 옛 Handoff 값을 보존하는 7키 꼴로 씀(v3.11: 새 세션은 6키, 이 줄은 지난 기록)
+        let mut h = Header { created, modified, status, goal, handoff, has_handoff: true, conclusion, user_note: String::new() };
         if h.status == Status::Ongoing {
             h.conclusion.clear(); // 값은 위 보존 줄에
         }
@@ -1225,6 +1226,7 @@ pub fn plan(root: &Path, decisions: &BTreeMap<String, String>, today: &str) -> i
                         LogLang::Ko => format!("폐기 {sid}: 이관 전 purged, 원문 없음"),
                         LogLang::En => format!("deprecated {sid}: purged before migration, no original"),
                     },
+                    has_handoff: true,
                     conclusion: String::new(),
                     user_note: String::new(),
                 };

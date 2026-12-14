@@ -38,7 +38,7 @@ pub struct TrialNewOptions {
     pub session: Option<String>,
     /// YYYY-MM-DD — 헤더 modified
     pub date: String,
-    /// `--from` 파일 내용(Phase 1 절, 맨 앞 YAML 블록은 handoff만)
+    /// `--from` 파일 내용(Phase 1 절). 맨 앞 YAML 블록의 handoff 키는 무시하고 알림(v3.11)
     pub body: Option<String>,
     pub now: DateTime<FixedOffset>,
 }
@@ -61,7 +61,10 @@ pub struct TrialResult {
     pub phase: u8,
     /// Phase 1 쓰기 횟수(이번 포함)
     pub writes: u32,
-    pub handoff_replaced: bool,
+    /// `--from` 파일의 YAML 블록에 handoff 키가 있어 무시함(v3.11: 헤더 handoff 없음)
+    pub handoff_ignored: bool,
+    /// `trial new`일 때 그 세션의 goal(출력용: 새 작업이 goal에 드는지 비교, v3.11 S066 t01)
+    pub goal: Option<String>,
     /// 바로잡은 표기(절 이름, 해석 첫 줄 라벨)
     pub normalized: Vec<String>,
     pub warnings: Vec<String>,
@@ -267,20 +270,21 @@ pub fn insert_trial(content: &str, stub: &str) -> String {
 
 // ── 쓰기 전 검사 ──────────────────────────────────────────────────
 
-/// 파일 내용 → (handoff, 본문). YAML 블록 키는 handoff만.
-fn split_input(raw: &str) -> Result<(Option<String>, String), Vec<String>> {
+/// 파일 내용 → (handoff 키가 있었는가, 본문). 맨 앞 YAML 블록은 쓰지 않음: handoff 키는 무시하고 알림
+/// (v3.11, 3.10까지의 파일이 거부되지 않게), 그 밖의 키는 거부.
+fn split_input(raw: &str) -> Result<(bool, String), Vec<String>> {
     let (pairs, body) = header::split_block(raw).map_err(|e| vec![e])?;
     let mut problems = Vec::new();
-    let mut handoff = None;
-    for (k, v) in pairs {
-        if k == "handoff" {
-            handoff = Some(v);
+    let mut handoff = false;
+    for (k, _) in pairs {
+        if k == header::OLD_HANDOFF {
+            handoff = true;
         } else {
-            problems.push(format!("YAML block key '{k}' is not allowed here — only handoff (LogConvention §5.1)"));
+            problems.push(format!("YAML block key '{k}' is not allowed here — a sections file takes no YAML block (LogConvention §5.1)"));
         }
     }
     if body.lines().any(|l| l.trim_start().starts_with("> **Handoff**:")) {
-        problems.push("the old '> **Handoff**:' line is not used — put `handoff: '…'` in a YAML block at the top of the file".into());
+        problems.push("the old '> **Handoff**:' line is not used — the header has no handoff since 3.11; remove the line".into());
     }
     if problems.is_empty() { Ok((handoff, body)) } else { Err(problems) }
 }
@@ -387,12 +391,8 @@ fn finish(
     mut h: header::Header,
     content: &str,
     date: &str,
-    handoff: &Option<String>,
 ) -> Result<Vec<String>, SessionError> {
     h.modified = date.to_string();
-    if let Some(x) = handoff {
-        h.handoff = header::one_line(x);
-    }
     let rel = logs::rel_of(target);
     let out = header::replace(content, &h).map_err(|e| SessionError::BadHeader(format!("{rel}: {e}")))?;
     fs::write(&target.path, out)?;
@@ -402,6 +402,7 @@ fn finish(
 /// `elf trial new`: 새 trial(제목, 도구 주석, Phase 1 틀). `--from`이면 이어서 Phase 1을 씀.
 pub fn run_trial_new(root: &Path, opts: &TrialNewOptions) -> Result<TrialResult, SessionError> {
     let (target, h, content) = read_ongoing(root, opts.session.as_deref())?;
+    let goal = Some(h.goal.clone());
     let n = next_trial_number(&content);
     let trial_id = format!("t{n:02}");
     let title = opts.title.as_deref().map(str::trim).filter(|t| !t.is_empty());
@@ -416,14 +417,15 @@ pub fn run_trial_new(root: &Path, opts: &TrialNewOptions) -> Result<TrialResult,
     match &opts.body {
         None => {
             let updated = insert_trial(&content, &stub);
-            let warnings = finish(root, &target, h, &updated, &opts.date, &None)?;
+            let warnings = finish(root, &target, h, &updated, &opts.date)?;
             Ok(TrialResult {
                 session: target.id.clone(),
                 trial: trial_id,
                 log_rel: logs::rel_of(&target),
                 phase: 0,
                 writes: 0,
-                handoff_replaced: false,
+                handoff_ignored: false,
+                goal,
                 normalized: Vec::new(),
                 warnings,
             })
@@ -448,14 +450,15 @@ pub fn run_trial_new(root: &Path, opts: &TrialNewOptions) -> Result<TrialResult,
             let meta = TrialMeta { p1_first: Some(now.clone()), p1_last: Some(now), writes: 1, p2: None };
             let trial = format!("## {trial_id}: {title}\n{}\n\n{body}\n", meta.render());
             let updated = insert_trial(&content, &trial);
-            let warnings = finish(root, &target, h, &updated, &opts.date, &handoff)?;
+            let warnings = finish(root, &target, h, &updated, &opts.date)?;
             Ok(TrialResult {
                 session: target.id.clone(),
                 trial: trial_id,
                 log_rel: logs::rel_of(&target),
                 phase: 1,
                 writes: 1,
-                handoff_replaced: handoff.is_some(),
+                handoff_ignored: handoff,
+                goal,
                 normalized,
                 warnings,
             })
@@ -577,7 +580,7 @@ pub fn run_trial_write(root: &Path, opts: &TrialWriteOptions) -> Result<TrialRes
     out.push(new_block);
     out.extend(lines[end..].iter().map(|s| s.to_string()));
     let updated = out.join("\n");
-    let mut warnings = finish(root, &target, h, &updated, &opts.date, &handoff)?;
+    let mut warnings = finish(root, &target, h, &updated, &opts.date)?;
     // Phase 2: 생성 파일 표 경로와 링크 검사(경고만, S054 · v3.7 S056 — 프로젝트 밖, 없음, 폴더 한 단계 차이)
     if phase == Some(2) {
         let dir = target.path.parent().unwrap_or(root);
@@ -595,7 +598,8 @@ pub fn run_trial_write(root: &Path, opts: &TrialWriteOptions) -> Result<TrialRes
         log_rel: logs::rel_of(&target),
         phase: phase.unwrap_or(0),
         writes: meta.writes,
-        handoff_replaced: handoff.is_some(),
+        handoff_ignored: handoff,
+        goal: None,
         normalized,
         warnings,
     })
@@ -655,8 +659,9 @@ mod tests {
         let tmp = project();
         let root = tmp.path();
         let r = new(root, Some("sweep"), Some(&format!("---\nhandoff: 'h1; 미완료 = 확인 대기'\n---\n{P1}"))).unwrap();
-        assert_eq!((r.phase, r.writes, r.handoff_replaced), (1, 1, true));
-        assert!(log(root).contains("handoff: 'h1; 미완료 = 확인 대기'"));
+        // handoff 키 = 무시하고 알림(v3.11 S066 t02). 헤더에 쓰지 않음
+        assert_eq!((r.phase, r.writes, r.handoff_ignored), (1, 1, true));
+        assert!(!log(root).contains("handoff"));
         // Phase 1 수정(교체) — 횟수 증가, 내용 교체
         let r2 = write(root, &P1.replace("광자 1e8", "광자 1e9"), 11).unwrap();
         assert_eq!((r2.phase, r2.writes), (1, 2));
@@ -685,8 +690,8 @@ mod tests {
         assert!(v.iter().any(|x| x.contains("one phase only")));
         assert!(v.iter().any(|x| x.contains("non-canonical heading '### 메모'")));
         assert_eq!(log(root), before, "nothing written");
-        assert!(matches!(new(root, Some("x"), Some("---\ngoal: 'x'\n---\n### 목표\n- a\n")), Err(SessionError::Rejected(v)) if v[0].contains("only handoff")));
-        assert!(matches!(new(root, Some("x"), Some(&format!("> **Handoff**: old\n{P1}"))), Err(SessionError::Rejected(v)) if v.iter().any(|x| x.contains("YAML block"))));
+        assert!(matches!(new(root, Some("x"), Some("---\ngoal: 'x'\n---\n### 목표\n- a\n")), Err(SessionError::Rejected(v)) if v[0].contains("takes no YAML block")));
+        assert!(matches!(new(root, Some("x"), Some(&format!("> **Handoff**: old\n{P1}"))), Err(SessionError::Rejected(v)) if v.iter().any(|x| x.contains("no handoff since 3.11"))));
     }
 
     #[test]

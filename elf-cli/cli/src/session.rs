@@ -1,7 +1,7 @@
 //! `elf session new` / `session close` — 세션 수명주기 (P012 t01, t02; 구조 개편 P022 §6, S044).
 //!
 //! 로그는 `2_Log/S/`(연구), `2_Log/G/`(거버넌스)에 고정되고 옮기지 않음. 상태 = YAML 헤더 `status`.
-//! 헤더는 elf 명령만 씀: `session new --goal`(goal), `session close --from`(conclusion, user_note, handoff).
+//! 헤더는 elf 명령만 씀: `session new --goal`(goal), `session close --from`(conclusion, user_note).
 //! 로그를 바꾼 뒤 `logs::refresh`가 `Registry.md`와 탐색기 nesting을 다시 만듦.
 //!
 //! 이 파일 아래쪽의 "이전 형식" 절(TSV Registry 파서, 인용 블록 헤더 읽기)은 `elf update` 이관(migrate.rs)이 씀.
@@ -29,7 +29,7 @@ pub enum SessionError {
     NotFound(String),
     /// 입력 파일 검사 실패 — 쓰지 않은 이유 목록 (refuse, exit 3)
     Rejected(Vec<String>),
-    /// 로그 헤더(YAML 7키)를 읽을 수 없음 — 형식 오류 위치 (refuse, exit 3)
+    /// 로그 헤더(YAML 6키, 3.10 이전 로그는 7키)를 읽을 수 없음 — 형식 오류 위치 (refuse, exit 3)
     BadHeader(String),
     /// 이전 형식 로그가 남아 있음 — `elf update`로 이관 먼저 (refuse, exit 3)
     Legacy(Vec<String>),
@@ -48,7 +48,7 @@ pub fn refuse_legacy(root: &Path) -> Result<(), SessionError> {
     if m.is_empty() { Ok(()) } else { Err(SessionError::Legacy(m)) }
 }
 
-/// 세션 기록이 이미 있는가 — 새 구조 로그 또는 이전 형식 흔적(제자리 init 판정).
+/// 세션 기록이 이미 있는가 — 새 구조 로그 또는 이전 형식 흔적(현재 폴더 init 판정).
 pub fn has_session_records(root: &Path) -> bool {
     !logs::scan_all(root).is_empty() || !logs::legacy_markers(root).is_empty()
 }
@@ -139,7 +139,7 @@ pub fn run_session_new(root: &Path, opts: &SessionNewOptions) -> Result<SessionN
 
 pub struct CloseOptions {
     pub id: Option<String>,
-    /// `--from` 파일 내용 — YAML 블록(conclusion 필수, user_note, handoff)
+    /// `--from` 파일 내용 — YAML 블록(conclusion 필수, user_note)
     pub body: Option<String>,
     pub date: String,
 }
@@ -148,29 +148,35 @@ pub struct CloseOptions {
 pub struct CloseResult {
     pub id: String,
     pub log_rel: String,
-    /// 비차단 경고(handoff 미완료 잔존, 닫는 세션의 점검 결과)
+    /// 비차단 경고(Phase 2 없는 trial, 닫는 세션의 점검 결과, 무시한 handoff 키)
     pub warnings: Vec<String>,
+    /// 종료된 세션의 conclusion, user_note를 고친 경우(v3.11, S066 t01)
+    pub edited: bool,
 }
 
-/// 종료 파일 예(거부 메시지에 함께 출력).
-pub const CLOSE_FILE_EXAMPLE: &str = "---\nconclusion: '현재 유효한 최종 결론'\nuser_note: '사용자 원문(건너뛰면 빈 값)'\nhandoff: ''\n---";
-/// 영어 프로젝트의 종료 파일 예시(v3.4, S050 t02).
-pub const CLOSE_FILE_EXAMPLE_EN: &str = "---\nconclusion: 'the final conclusion that holds now'\nuser_note: 'the user''s own words (empty if skipped)'\nhandoff: ''\n---";
+/// `--from` 파일에 handoff 키가 있을 때의 알림(v3.11: 헤더 handoff 없음, 진행 상태는 trial에서 계산).
+pub const HANDOFF_IGNORED: &str = "the handoff key is ignored — the header has no handoff since 3.11; the state is read from the trials (`elf log show <ID>`)";
 
-/// `elf session close --from <파일>`: status complete, conclusion(필수), user_note, handoff 기록. 파일은 옮기지 않음.
+/// 종료 파일 예(거부 메시지에 함께 출력).
+pub const CLOSE_FILE_EXAMPLE: &str = "---\nconclusion: '현재 유효한 최종 결론'\nuser_note: '사용자 원문(없으면 빈 값)'\n---";
+/// 영어 프로젝트의 종료 파일 예시(v3.4, S050 t02).
+pub const CLOSE_FILE_EXAMPLE_EN: &str = "---\nconclusion: 'the final conclusion that holds now'\nuser_note: 'the user''s own words (empty if none)'\n---";
+
+/// `elf session close --from <파일>`: status complete, conclusion(필수), user_note 기록. 파일은 옮기지 않음.
+/// 종료된 세션(ID 지정)에 실행하면 파일에 든 conclusion, user_note만 교체함(status 그대로, v3.11 S066 t01).
 pub fn run_session_close(root: &Path, opts: &CloseOptions) -> Result<CloseResult, SessionError> {
     refuse_legacy(root)?;
     let target = logs::resolve(root, opts.id.as_deref())?;
     let (mut h, content) = logs::read(&target)?;
     let log_rel = logs::rel_of(&target);
-    if h.status != Status::Ongoing {
+    if h.status == Status::Deprecated {
         return Err(SessionError::Rejected(vec![format!(
-            "{} is already {} — only an ongoing session can be closed",
-            target.id,
-            h.status.as_str()
+            "{} is deprecated — the header of a deprecated session is not changed",
+            target.id
         )]));
     }
-    let approval = "show the user a conclusion draft, get approval, and ask for the user's own note (user_note, their words only) before closing (LogConvention §5.2)";
+    let editing = h.status == Status::Complete;
+    let approval = "conclusion = the final conclusion that holds now; user_note = the user's own words, empty if none (LogConvention §5.2)";
     let Some(raw) = opts.body.as_deref() else {
         return Err(SessionError::Rejected(vec![
             "a conclusion is required: elf session close --from <file>".into(),
@@ -184,14 +190,43 @@ pub fn run_session_close(root: &Path, opts: &CloseOptions) -> Result<CloseResult
     let (pairs, rest) = header::split_block(raw).map_err(|e| SessionError::Rejected(vec![e]))?;
     let mut problems = Vec::new();
     if !rest.trim().is_empty() {
-        problems.push("the close file holds only the YAML block (conclusion, user_note, handoff)".into());
+        problems.push("the close file holds only the YAML block (conclusion, user_note)".into());
     }
+    // handoff 키는 v3.11에서 없어짐: 거부하지 않고 무시한 뒤 알림
+    let ignored_handoff = pairs.iter().any(|(k, _)| k == header::OLD_HANDOFF);
     for (k, _) in &pairs {
-        if !["conclusion", "user_note", "handoff"].contains(&k.as_str()) {
-            problems.push(format!("key '{k}' is not allowed — allowed: conclusion (required), user_note, handoff"));
+        if !["conclusion", "user_note", header::OLD_HANDOFF].contains(&k.as_str()) {
+            problems.push(format!("key '{k}' is not allowed — allowed: conclusion (required), user_note"));
         }
     }
     let get = |k: &str| pairs.iter().find(|(x, _)| x == k).map(|(_, v)| v.clone());
+    if editing {
+        // 종료된 세션: 파일에 든 conclusion, user_note만 교체. status와 handoff는 그대로
+        let (c, u) = (get("conclusion"), get("user_note"));
+        if c.is_none() && u.is_none() {
+            problems.push(format!("{} is already complete — give conclusion and/or user_note to replace", target.id));
+        }
+        if c.as_deref().is_some_and(|c| c.trim().is_empty()) {
+            problems.push("conclusion is empty — a closed session keeps a conclusion".into());
+        }
+        if !problems.is_empty() {
+            return Err(SessionError::Rejected(problems));
+        }
+        if let Some(c) = c {
+            h.conclusion = header::one_line(&c);
+        }
+        if let Some(u) = u {
+            h.user_note = header::one_line(&u);
+        }
+        h.modified = opts.date.clone();
+        let updated = header::replace(&content, &h).map_err(|e| SessionError::BadHeader(format!("{log_rel}: {e}")))?;
+        fs::write(&target.path, updated)?;
+        let mut warnings = logs::refresh(root)?;
+        if ignored_handoff {
+            warnings.push(HANDOFF_IGNORED.into());
+        }
+        return Ok(CloseResult { id: target.id, log_rel, warnings, edited: true });
+    }
     let conclusion = get("conclusion").unwrap_or_default();
     if conclusion.trim().is_empty() {
         problems.push("conclusion is missing or empty — the session is not closed without a conclusion".into());
@@ -205,15 +240,19 @@ pub fn run_session_close(root: &Path, opts: &CloseOptions) -> Result<CloseResult
     if let Some(u) = get("user_note") {
         h.user_note = header::one_line(&u);
     }
-    if let Some(x) = get("handoff") {
-        h.handoff = header::one_line(&x);
-    }
     h.modified = opts.date.clone();
 
     let mut warnings = Vec::new();
-    if let Some(pending) = handoff_pending(&h.handoff) {
+    if ignored_handoff {
+        warnings.push(HANDOFF_IGNORED.into());
+    }
+    // 남은 일 = Phase 2 없는 trial(도구가 trial에서 계산, v3.11 S066 t02)
+    let at = header::parse(&content).map(|(_, at)| at).unwrap_or(0);
+    let pending = crate::logcmd::progress(&content[at..]).pending;
+    if !pending.is_empty() {
         warnings.push(format!(
-            "handoff still lists pending items: \"{pending}\" — finish them or move them to a planning doc (LogConvention §5.2)"
+            "trials without Phase 2: {} — finish them or move the remaining work to a planning doc (LogConvention §5.2)",
+            pending.join(", ")
         ));
     }
     // 닫는 세션 범위의 점검 결과(비차단) — 종료 전 마지막 확인
@@ -230,51 +269,12 @@ pub fn run_session_close(root: &Path, opts: &CloseOptions) -> Result<CloseResult
     let updated = header::replace(&content, &h).map_err(|e| SessionError::BadHeader(format!("{log_rel}: {e}")))?;
     fs::write(&target.path, updated)?;
     warnings.extend(logs::refresh(root)?);
-    Ok(CloseResult { id: target.id, log_rel, warnings })
+    Ok(CloseResult { id: target.id, log_rel, warnings, edited: false })
 }
 
 /// cwd에서 위로 올라가며 `2_Log/` 보유 디렉토리(세션 루트)를 찾음.
 pub fn find_log_root(start: &Path) -> Option<PathBuf> {
     start.ancestors().find(|a| a.join("2_Log").is_dir()).map(Path::to_path_buf)
-}
-
-/// handoff 3파트 중 미완료 파트의 잔존 내용 (S021 t13 #3, t17 경계 강화).
-/// 파트 경계 = **`;` 직후(공백 허용) 라벨**(`미완료`/`pending`, `참조`/`refs`)이 오는 위치만.
-/// 값 맨 앞의 라벨도 경계로 봄(첫 파트를 생략한 handoff). 라벨 경계 부재 = 판정 보류(None).
-pub fn handoff_pending(handoff: &str) -> Option<String> {
-    let owned = format!(";{handoff}");
-    let handoff = owned.as_str();
-    let boundary_after = |labels: &[&str], from: usize| -> Option<(usize, usize)> {
-        let mut i = from;
-        while let Some(off) = handoff[i..].find(';') {
-            let semi = i + off;
-            let rest = &handoff[semi + 1..];
-            let content_at = semi + 1 + (rest.len() - rest.trim_start().len());
-            for l in labels {
-                if handoff[content_at..].starts_with(l) {
-                    return Some((semi, content_at + l.len()));
-                }
-            }
-            i = semi + 1;
-        }
-        None
-    };
-    let (_, pending_start) = boundary_after(&["미완료", "pending", "Pending"], 0)?;
-    let end = boundary_after(&["참조", "refs", "Refs", "references"], pending_start)
-        .map(|(semi, _)| semi)
-        .unwrap_or(handoff.len());
-    let mut p = handoff[pending_start..end].trim();
-    p = p.strip_prefix(['=', ':']).unwrap_or(p).trim();
-    let p = p.trim_start_matches(['—', '–', '-', ' ']).trim();
-    let none = p.is_empty()
-        || p == "-"
-        || p.starts_with("없음")
-        || p.get(..4).is_some_and(|x| x.eq_ignore_ascii_case("none"));
-    if none {
-        None
-    } else {
-        Some(p.to_string())
-    }
 }
 
 // ── 이전 형식(이관 전용) ───────────────────────────────────────────
@@ -453,14 +453,23 @@ mod tests {
         assert!(matches!(close(None), Err(SessionError::Rejected(v)) if v[0].contains("conclusion is required")));
         assert!(matches!(close(Some("---\nconclusion: ''\n---\n")), Err(SessionError::Rejected(_))));
         assert!(matches!(close(Some("---\nconclusion: 'x'\nstatus: done\n---\n")), Err(SessionError::Rejected(v)) if v[0].contains("not allowed")));
+        // Phase 2 없는 trial = 경고(비차단). handoff 키 = 무시하고 알림(v3.11 S066 t02)
+        let p = root.join("2_Log/S/S001_log.md");
+        fs::write(&p, format!("{}\n## t01: 시도\n\n### 목표 (Goal)\n- g\n", fs::read_to_string(&p).unwrap())).unwrap();
         let r = close(Some("---\nconclusion: '810 nm 최적'\nuser_note: '다음은 5층'\nhandoff: '결론; 미완료 = 735 재검토; 참조 t03'\n---\n")).unwrap();
-        assert!(r.warnings.iter().any(|w| w.contains("pending")));
+        assert!(r.warnings.iter().any(|w| w.contains("trials without Phase 2: t01")), "{:?}", r.warnings);
+        assert!(r.warnings.iter().any(|w| w.contains("handoff key is ignored")), "{:?}", r.warnings);
         let text = fs::read_to_string(root.join("2_Log/S/S001_log.md")).unwrap();
+        assert!(!text.contains("handoff"), "a new log has no handoff line");
         let (h, _) = header::parse(&text).unwrap();
         assert_eq!((h.status, h.conclusion.as_str(), h.user_note.as_str(), h.modified.as_str()), (Status::Complete, "810 nm 최적", "다음은 5층", "2026-11-10"));
         assert!(fs::read_to_string(root.join("2_Log/S/Registry.md")).unwrap().contains("| complete | 810 nm 최적 |"));
-        // 닫힌 세션은 다시 닫지 않음
-        assert!(matches!(run_session_close(root, &CloseOptions { id: Some("S001".into()), body: Some("---\nconclusion: 'y'\n---".into()), date: "d".into() }), Err(SessionError::Rejected(_))));
+        // 닫힌 세션에 다시 실행 = conclusion, user_note 교체(v3.11 S066 t01). 바꿀 키가 없으면 거부
+        let again = |body: &str| run_session_close(root, &CloseOptions { id: Some("S001".into()), body: Some(body.into()), date: "2026-11-11".into() });
+        assert!(matches!(again("---\nhandoff: 'z'\n---"), Err(SessionError::Rejected(v)) if v[0].contains("already complete")));
+        assert!(again("---\nconclusion: 'y'\n---").unwrap().edited);
+        let (h, _) = header::parse(&fs::read_to_string(root.join("2_Log/S/S001_log.md")).unwrap()).unwrap();
+        assert_eq!((h.status, h.conclusion.as_str(), h.user_note.as_str(), h.modified.as_str()), (Status::Complete, "y", "다음은 5층", "2026-11-11"));
     }
 
     #[test]
@@ -477,25 +486,6 @@ mod tests {
         assert_eq!(header_status("# T\n\n> **Status**: ★ 활성 (x)\\\n").as_deref(), Some("★ 활성 (x)"));
         assert_eq!(legacy_field("# T\n> **Handoff**: a; 미완료 = b\n", "Handoff").as_deref(), Some("a; 미완료 = b"));
         assert_eq!(header_status("no status here\n"), None);
-    }
-
-    #[test]
-    fn handoff_pending_detection() {
-        assert_eq!(handoff_pending("A 기각, B 채택; 미완료 = X, Y 반영; 참조 t07").as_deref(), Some("X, Y 반영"));
-        assert_eq!(handoff_pending("state; pending: fix docs; refs t02").as_deref(), Some("fix docs"));
-        assert_eq!(handoff_pending("상태; 미완료 = X").as_deref(), Some("X"));
-        assert_eq!(handoff_pending("상태; 미완료 -; 참조 t01"), None);
-        assert_eq!(handoff_pending("상태; 미완료 없음; 참조"), None);
-        assert_eq!(handoff_pending("state; pending: none; refs"), None);
-        assert_eq!(handoff_pending("-"), None);
-        assert_eq!(handoff_pending("상태 한 덩어리 서술"), None);
-        assert_eq!(handoff_pending("상태; 미착수 작업들; 파일"), None);
-        assert_eq!(handoff_pending("A 확정; B 결정; 미완료 = X; 참조 t1").as_deref(), Some("X"));
-        assert_eq!(handoff_pending("Handoff 미완료 소거 규약 반영 완료; -; 참조 t14"), None);
-        assert_eq!(handoff_pending("미완료 = t01 Phase 1 확인 대기").as_deref(), Some("t01 Phase 1 확인 대기"));
-        assert_eq!(handoff_pending("  미완료 없음; 참조 t01"), None);
-        assert_eq!(handoff_pending("완료; 미완료 = 없음(다음 세션 후보로 이관); 참조 t02"), None);
-        assert_eq!(handoff_pending("완료; 미완료 — 없음"), None);
     }
 
     #[test]

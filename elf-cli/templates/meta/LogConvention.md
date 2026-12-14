@@ -12,7 +12,7 @@ ELF 프로젝트에서 사람과 AI 에이전트가 따르는 실험 로그 작�
 
 - **S와 G 구분**: 그 산출물에만 적용되는 작업 = S trial, 이후 작업 전체에 적용되는 규칙, 구조, 템플릿, 도구 설정 변경 = G trial (§1)
 - **로그에 쓰는 것**: 사실(파라미터, 결과, 오류와 해결)만. 아이디어는 `1_Concept/13_Ideas/`, 여러 세션에 걸친 계획은 `1_Concept/12_Planning/` (§1)
-- **goal, handoff, conclusion, user_note**: goal = 세션 목표 1-2문장. handoff = `현재 유효한 결론; 미완료 …; 참조 …`, 전체 교체, 경위 나열 금지. conclusion = 종료 때 현재 유효한 최종 결론값. user_note = 사용자 원문만 (§2)
+- **goal, conclusion, user_note**: goal = 세션 목표 1-2문장. conclusion = 종료 때 현재 유효한 최종 결론값. user_note = 사용자 원문만 (§2)
 - **문체**: 명사형 종결, 목록, 단락 서술 금지. 가설 5항 또는 사고 5단계를 넘으면 `1_Concept/12_Planning/`으로 분리 (§2)
 - **figure 사전 등록**: figure가 나올 trial은 예상 절에 산출물 목록 (§2)
 - **반복 개선**: 작동하는 산출물을 파라미터나 외형을 바꿔 다시 만들면 다음 trial(조건에 delta와 이유), 스크립트와 figure는 버전 접미사로 보존 (§2, §3.3)
@@ -49,7 +49,6 @@ created: YYYY-MM-DD
 modified: YYYY-MM-DD
 status: ongoing
 goal: '{세션의 핵심 목표 1-2문장}'
-handoff: '{현재 상태; 미완료 작업; 참조}'
 conclusion: ''
 user_note: ''
 ---
@@ -63,13 +62,13 @@ user_note: ''
 
 ### 헤더 규칙
 - **goal**: 세션의 핵심 목표 1-2문장.
-- **handoff**: 교체식 상태 스냅샷. `;`로 나눈 3파트 `현재 유효한 결론과 위치(예: "A 기각, B 채택"); 미완료; 참조(종합 trial 위치)`. 갱신은 전체 재작성, 경위와 완료 타임라인 나열 금지(상세는 trial 본문). `;`는 파트 경계 전용. 파트 안 나열은 쉼표, 미완료와 참조 파트는 라벨(`미완료`, `참조`)로 시작. 다음 세션이나 컨텍스트 재구성 때 front matter(`Read(offset=0, limit=9)`)로 상태를 복원.
+- **진행 상태**: 따로 적지 않음. 도구가 trial 목록과 Phase 기록에서 계산함(`elf log show <ID>`, autoread). 남은 일은 다음 trial의 Phase 1 또는 `1_Concept/12_Planning/`에 씀. 다음 세션이나 컨텍스트 재구성 때 `elf log show <ID>`로 상태를 복원. 3.10 이전에 만든 로그의 `handoff` 줄은 지난 기록.
 - **conclusion**: 종료 때의 최종 결론(현재 유효한 결론값).
-- **user_note**: 종료 때 사용자 자신의 생각(결정, 다음 행동, 남은 불확실성). **사용자 원문만** 쓰고 에이전트가 지어내거나 요약하지 않음(사용자 판단과 에이전트 해석을 구분). 건너뛰면 `''`.
+- **user_note**: 종료 때 사용자 자신의 생각(결정, 다음 행동, 남은 불확실성). **사용자 원문만** 쓰고 에이전트가 지어내거나 요약하지 않음(사용자 판단과 에이전트 해석을 구분). 사용자가 말한 것이 없으면 `''`.
 
 #### 도구가 하는 일
-- 헤더(YAML 7키)는 elf 명령만 씀: goal = `elf session new --goal`, handoff = `elf trial new`, `elf trial write`, `elf session close`의 `--from` 파일 맨 앞 YAML 블록, conclusion과 user_note = `elf session close --from`(§5.1, §5.2). `--from` 파일의 값은 작은따옴표로 감싸고, 값 안의 `'`는 `''`로 씀.
-- status별 값(`elf check logs`가 검사): `ongoing` = conclusion, user_note `''` / `complete` = conclusion 필수 / `deprecated` = handoff에 폐기 사유와 대체(§6).
+- 헤더(YAML 6키)는 elf 명령만 씀: goal = `elf session new --goal`, conclusion과 user_note = `elf session close --from`(§5.2). `--from` 파일의 값은 작은따옴표로 감싸고, 값 안의 `'`는 `''`로 씀.
+- status별 값(`elf check logs`가 검사): `ongoing` = conclusion, user_note `''` / `complete` = conclusion 필수 / `deprecated` = conclusion에 폐기 사유와 대체(§6).
 
 ### 본문 규칙
 - **작성 언어**: `PROJECT_LANG`(EliRule §3)의 언어로 쓰고 명사형 종결('-음/함/임'). 기술 용어는 영어 병기 가능.
@@ -83,7 +82,7 @@ user_note: ''
 - **가설과 예상 (Phase 1)**: 실행 전에 씀(결과를 본 뒤 맞춘 가설은 검증이 안 됨). 명사형 목록, 단락 서술 금지, 가능하면 정량. 가설 5항 또는 사고 5단계를 넘으면 `1_Concept/12_Planning/`으로 분리하고 cross-ref 1줄.
 - **관찰 (Phase 2)**: 실행 뒤에 씀. 예상 대 관찰 대조 표 권장.
 - **해석 첫 줄**: `예상 일치 정도: 일치 / 부분 일치 / 불일치` 중 하나(영어 프로젝트 = `Prediction match: match / partial / mismatch`, 예전 라벨 `가설 적중 여부`도 유효). 예상과 결과를 한 줄로 대조하고, 둘째 줄부터 메커니즘 해석.
-- **후속 과제 위치**: `## 다음 세션 후보` 절은 쓰지 않음(기존 로그의 절은 유효). 진행 중 = handoff 미완료 파트, 종료 때 = conclusion, 여러 세션에 걸치면 `1_Concept/12_Planning/`.
+- **후속 과제 위치**: `## 다음 세션 후보` 절은 쓰지 않음(기존 로그의 절은 유효). 진행 중 = 다음 trial의 Phase 1, 종료 때 = conclusion, 여러 세션에 걸치면 `1_Concept/12_Planning/`.
 - **배경 절 (선택)**: 맥락이 목표를 넘을 때만(선행 세션 종합, 여러 입력) `### 목표` 위에 1-2줄. 빈 배경 금지.
 - **발의주체**: 작업, 전환의 발의 주체를 배경(없으면 목표)에 1단어(`사용자 제기` / `AI 발상`). 사용자 발언이 작업의 근거면 그 발언을 배경에 인용할 수 있음(진행 중 의견). 종료 때의 사용자 생각은 헤더 `user_note`.
 - **규칙 변경 참조 (S trial)**: 연구 중 규칙이나 구조가 바뀌면 그 변경은 G trial에 쓰고, 영향받은 S trial의 `### 조건`에는 `- 규칙 변경: G004 t03` 1줄만(사유는 G에만).
@@ -162,8 +161,9 @@ Planning으로 분리한 내용은 원래 로그에 blockquote stub으로 표시
 
 AI 에이전트가 새 세션을 시작할 때:
 
-- [ ] 연구 = `elf session new "<제목>" --goal '<목표>'`(`2_Log/S/`), 거버넌스(규칙, 구조, 템플릿, 도구 설정 변경) = `elf session new --gov "<제목>" --goal '<목표>'`(`2_Log/G/`). 진행 중 세션은 여러 개 둘 수 있음(병렬 작업은 작업마다 세션 하나, 여럿이면 trial 명령에 `--session`). goal은 세션의 핵심 목표 1-2문장(§2)
-- [ ] 이어받을 선행 세션이 있으면 그 handoff, conclusion을 확인해 새 trial t01의 `### 배경`/`### 가설`에 반영(세션 ID는 배경에 씀)
+- [ ] 세션 경계: 한 세션은 goal 하나를 다룸. 새 작업이 진행 중 세션의 goal에 들지 않으면 새 세션을 엶. 자기가 연 앞 세션은 끝났으면 닫고(§5.2), 끝나지 않았으면 열어 둠. 판단이 서지 않으면 사용자에게 물음
+- [ ] 연구 = `elf session new "<제목>" --goal '<목표>'`(`2_Log/S/`), 거버넌스(규칙, 구조, 템플릿, 도구 설정 변경) = `elf session new --gov "<제목>" --goal '<목표>'`(`2_Log/G/`). 진행 중 세션은 여러 개 둘 수 있음(끝나지 않은 작업과 병렬 작업은 작업마다 세션 하나, 여럿이면 trial 명령에 `--session`). goal은 세션의 핵심 목표 1-2문장(§2)
+- [ ] 이어받을 선행 세션이 있으면 그 conclusion과 trial 목록(`elf log show <ID>`)을 확인해 새 trial t01의 `### 배경`/`### 가설`에 반영(세션 ID는 배경에 씀)
 - [ ] `6_Exp/61_Sim/Data/S{NNN}/` 디렉토리 생성, 스크립트 `6_Exp/61_Sim/Scripts/S{NNN}_*.m` 작성, 실행 뒤 결과 .mat와 .png 저장
 - [ ] 로그에 trial(t{NN}) 추가: 파라미터, 결과, 이미지 경로(§5.1)
 - [ ] 스크립트를 마치면 1회용은 `Scripts/Archive/`로, 범용은 Root에 유지
@@ -181,19 +181,16 @@ trial(t{NN})은 두 단계로 씀. **Phase 1과 Phase 2 사이에 멈춤점 필�
 | Phase 1 수정(사용자 검토 중, 여러 번) | `elf trial write [tNN] --from <Phase 1 파일>` |
 | 사용자 승인 뒤 실행, 결과 | `elf trial write [tNN] --from <Phase 2 파일>` |
 
-tNN을 생략하면 진행 중 세션의 마지막 trial. 파일 맨 앞 YAML 블록(허용 키 = `handoff`만)은 헤더 handoff를 교체함. 한 파일에는 한 Phase의 절만 넣음.
+tNN을 생략하면 진행 중 세션의 마지막 trial. 한 파일에는 한 Phase의 절만 넣음.
 
 **Phase 1: 실행 전 (멈춤점)**
 - [ ] (선택) `### 배경 (Background)`. 맥락이 목표를 넘을 때만: 진입 의도, **발의주체**, 진입 때 버린 경로 1줄
 - [ ] `### 목표 (Goal)`(task의 what), `### 조건 (Conditions)`(파라미터, 제약), `### 가설 (Hypothesis)`(메커니즘이나 효과 3-5항, 명사형), `### 예상 (Prediction)`(구체 결과 1-3항, 가능하면 정량, figure 산출 trial은 예상 산출물 목록: §2)
 - [ ] `elf trial new "<제목>" --from <파일>` 실행
-- [ ] **멈춤**: Phase 1을 사용자에게 보이고 확인을 받음. handoff 미완료에 "t{NN} Phase 1 사용자 확인 대기". 수정 요청은 `elf trial write --from`으로 반영. 자동 모드 AI도 이 멈춤점을 지킴
+- [ ] **멈춤**: Phase 1을 사용자에게 보이고 확인을 받음. 수정 요청은 `elf trial write --from`으로 반영. 자동 모드 AI도 이 멈춤점을 지킴
 
-`--from` 파일 예(맨 앞 YAML 블록은 선택):
+`--from` 파일 예:
 ```markdown
----
-handoff: '상태 = …; 미완료 = …; 참조 t03'
----
 ### 목표 (Goal)
 - …
 ```
@@ -212,22 +209,21 @@ handoff: '상태 = …; 미완료 = …; 참조 t03'
 ### 5.2 Session 종료 표준 절차
 
 - [ ] **`elf check logs` 실행: 경고 해소**(미embed, 구조 위반) 또는 의도적 예외 명시(`<!-- noembed: file.png -->`)
-- [ ] handoff 정리: 미완료 파트는 완료하거나 `12_Planning/` 문서로 옮김(남으면 `elf session close`가 경고)
-- [ ] 에이전트가 conclusion 초안 작성(현재 유효한 최종 결론값, 경위 나열 금지)
-- [ ] 사용자에게 초안을 보여 **승인**을 받고, 사용자 생각(`user_note`)을 요청함. 사용자 원문만, 건너뛰면 빈 값
-- [ ] 종료 파일을 써서 `elf session close --from <파일>` 실행
+- [ ] 남은 일 정리: 완료하거나 `12_Planning/` 문서로 옮김(Phase 2 없는 trial이 남으면 `elf session close`가 경고)
+- [ ] conclusion 작성(현재 유효한 최종 결론값, 경위 나열 금지). user_note는 사용자가 말한 생각이 있을 때 원문으로 쓰고 없으면 빈 값
+- [ ] 종료 파일을 써서 `elf session close --from <파일>` 실행하고, 닫은 세션과 conclusion을 사용자에게 알림
+- 종료된 세션의 conclusion, user_note는 `elf session close <ID> --from <파일>`로 고침
 
 종료 파일 예:
 ```markdown
 ---
 conclusion: '…'
 user_note: '…'
-handoff: ''
 ---
 ```
 
 #### 도구가 하는 일
-- `elf session close --from`: 허용 키 = `conclusion`(필수), `user_note`, `handoff`. status를 `complete`로 바꾸고 `Registry.md`와 탐색기 설정을 다시 만듦(파일은 옮기지 않음).
+- `elf session close --from`: 허용 키 = `conclusion`(필수), `user_note`. status를 `complete`로 바꾸고 `Registry.md`와 탐색기 설정을 다시 만듦(파일은 옮기지 않음). 종료된 세션에 실행하면 파일에 든 conclusion, user_note만 교체함(status 그대로). 폐기된 세션은 거부.
 
 ---
 
@@ -237,11 +233,11 @@ handoff: ''
 
 - 에이전트 읽기: **보관 내용을 풀어 보는 것(`elf deprecate show`)은 사용자가 요청할 때만**.
 - 흔적의 goal과 제목은 세션을 알아보도록 남김. 둘에 폐기한 주장이 담겨 있으면 폐기 때 사용자와 상의해 중립 표현으로 바꿈.
-- 남는 참조: handoff, conclusion, 다른 문서에서 폐기 ID를 가리키는 곳은 도구가 고치지 않고 `review:` 줄로 출력함. 에이전트가 사용자와 처리.
+- 남는 참조: conclusion, 다른 문서에서 폐기 ID를 가리키는 곳은 도구가 고치지 않고 `review:` 줄로 출력함. 에이전트가 사용자와 처리.
 - 일괄 치환 주의: 가운뎃점(`·`)을 쉼표로 일괄 치환할 때 `> **Deprecated**:` 줄은 제외함. 이 줄의 ` · `는 elf가 읽는 필드 구분(EliRule §3 표기 규칙의 예외).
 
 ### 도구가 하는 일
-- 단위 = 세션 전체, trial, 절, 표시 블록(`<!-- deprecate:begin -->` … `<!-- deprecate:end -->`), 줄 범위(계획 문서도 같음). 로그에는 표기 줄 `> **Deprecated**: ID · 날짜 · 단위 · 사유 … · 대체 …`(trial은 번호를 지킨 제목 줄도)만 남고, 원문은 `.elf/deprecated/<ID>.md.xz`로 감. 산출물(스크립트, 데이터, figure)은 제자리.
+- 단위 = 세션 전체, trial, 절, 표시 블록(`<!-- deprecate:begin -->` … `<!-- deprecate:end -->`), 줄 범위(계획 문서도 같음). 로그에는 표기 줄 `> **Deprecated**: ID · 날짜 · 단위 · 사유 … · 대체 …`(trial은 번호를 지킨 제목 줄도)만 남고, 원문은 `.elf/deprecated/<ID>.md.xz`로 감. 산출물(스크립트, 데이터, figure)은 옮기지 않음.
 - 열람, 복원, 목록 = `elf deprecate show`, `--restore`, `list`(사용법: `elf deprecate --help`). **로그 변경과 보관 파일은 같은 커밋**에 넣음. `elf check`가 짝을 검사함.
 
 ---

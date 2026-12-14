@@ -94,6 +94,7 @@ denotation. Examples:
 - Join clauses by starting a new sentence (no em dash).
 - Keep commas for plain lists where possible.
 - Avoid bold where possible.
+- Write the meaning in the language's own words (no word-for-word translation of English idioms such as on the spot, in place).
 
 ---
 

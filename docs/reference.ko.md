@@ -13,7 +13,7 @@
 | `elf self install <버전>` | 발행본을 받아 sha256을 확인한 뒤 버전 보관소에 둠. `2.27` = 그 줄의 최신 patch, `2.27.4` = 그 발행본. 이어서 보관소 정리(방금 받은 버전은 남김) |
 | `elf self uninstall <버전>`, `elf self prune` | 보관된 버전 하나 삭제, 줄마다 가장 새 버전만 남김 |
 | `elf session new "<제목>" --goal "<목표>" [--gov]` | `2_Log/S/`(또는 `2_Log/G/`)에 다음 세션 로그 생성 |
-| `elf session close [S###\|G###] --from <파일>` | 결론과 함께 세션 종료(status complete, 파일은 옮기지 않음) |
+| `elf session close [S###\|G###] --from <파일>` | 결론과 함께 세션 종료(status complete, 파일은 옮기지 않음). 종료된 세션에는 결론과 사용자 메모 수정 |
 | `elf trial new "<제목>" [--from <파일>]` | 다음 trial 생성(Phase 1 틀, 또는 파일의 Phase 1) |
 | `elf trial write [tNN] --from <파일>` | 파일로 Phase 1(Phase 2 전까지 수정) 또는 Phase 2(한 번) 쓰기 |
 | `elf log`, `elf log show <ID> [tNN]` | 세션 로그 목록, 헤더와 trial 목록 또는 trial 하나 보기 |

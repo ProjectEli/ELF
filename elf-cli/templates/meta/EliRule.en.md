@@ -77,7 +77,7 @@ All work records (research `S/`, governance `G/`, topic documents `Wiki/`). Loca
   - Overlay entries are added or changed only with the user's approval; the agent does not add them on its own. Propose an ELF change when an entry is worth generalizing.
 
 ### 2.8 Session ownership: one writer per session (multi-agent)
-- A session log always has one writer (an agent or a person). Several writers on the same log overwrite each other's trials and handoff.
+- A session log always has one writer (an agent or a person). Several writers on the same log overwrite each other's trials.
 - Parallel work = a separate session per agent (`elf session new`). Record relationships in the first trial's `### Background` (e.g., `S200 (branched from, owns approach A)`).
 - Another agent's session log is read-only.
 - Conclusions of parallel sessions are merged by a single writer in a separate (or the original) session, naming the input sessions in that trial's `### Background`.

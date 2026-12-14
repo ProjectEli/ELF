@@ -13,7 +13,7 @@
 | `elf self install <version>` | Download a release into the version store after checking its sha256: `2.27` = the newest patch of that line, `2.27.4` = that release; then clean the store (the version just installed is kept) |
 | `elf self uninstall <version>`, `elf self prune` | Remove one stored version, or keep only the newest version of each line |
 | `elf session new "<title>" --goal "<goal>" [--gov]` | Create the next session log in `2_Log/S/` (or `2_Log/G/`) |
-| `elf session close [S###\|G###] --from <file>` | Close a session with its conclusion (status complete; the file is not moved) |
+| `elf session close [S###\|G###] --from <file>` | Close a session with its conclusion (status complete; the file is not moved). On a closed session, replace its conclusion and user note |
 | `elf trial new "<title>" [--from <file>]` | Create the next trial (Phase 1 template, or Phase 1 from a file) |
 | `elf trial write [tNN] --from <file>` | Write Phase 1 (revise until Phase 2 exists) or Phase 2 (once) from a file |
 | `elf log`, `elf log show <ID> [tNN]` | List session logs; show a header and its trials, or one trial |

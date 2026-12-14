@@ -41,7 +41,11 @@ fn e2e_new_from_write_revise_and_phase2() {
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let so = String::from_utf8_lossy(&out.stdout);
     assert!(so.contains("t01 Phase 1 written") && so.contains("stop — show Phase 1 to the user"), "{so}");
-    assert!(so.contains("header handoff replaced"));
+    // v3.11(S066 t02): 파일의 handoff 키는 무시하고 알림, 새 로그의 헤더에는 handoff 줄이 없음
+    assert!(so.contains("the handoff key is ignored"), "{so}");
+    assert!(!fs::read_to_string(root.join("2_Log/S/S001_log.md")).unwrap().contains("handoff"));
+    // v3.11(S066 t01): trial new는 세션 goal을 출력(새 작업이 goal에 드는지 비교)
+    assert!(so.contains("[elf] session goal: g") && so.contains("belongs in a new session"), "{so}");
     // Phase 1 수정
     fs::write(root.join("p1.md"), P1.replace("광자 1e8", "광자 1e9")).unwrap();
     assert!(elf(&root, &["trial", "write", "--from", "p1.md"]).status.success());
@@ -396,4 +400,26 @@ fn files_table_paths_are_checked_with_a_warning() {
     assert!(!so.contains("S001_sim.m`, which") && !so.contains("S{NNN}") && !so.contains("`fig.png`, which"), "existing, placeholder, bare name are skipped: {so}");
     let out = elf(&root, &["check", "logs"]);
     assert!(String::from_utf8_lossy(&out.stdout).contains("missing.mat`, which does not exist"));
+}
+
+/// v3.11(S066 t02): 3.10 이전에 만든 로그(7키)는 그대로 읽고, 헤더를 다시 써도 handoff 줄을 값 그대로 둠.
+#[test]
+fn seven_key_log_keeps_its_handoff_line() {
+    let tmp = tempdir().unwrap();
+    let root = new_project(tmp.path());
+    let p = root.join("2_Log/S/S001_log.md");
+    let line = "handoff: '옛 상태; 미완료 = it''s pending; 참조 t03'";
+    fs::write(&p, fs::read_to_string(&p).unwrap().replace("conclusion: ''", &format!("{line}\nconclusion: ''"))).unwrap();
+    fs::write(root.join("p1.md"), P1).unwrap();
+    fs::write(root.join("p2.md"), P2).unwrap();
+    assert!(elf(&root, &["trial", "new", "x", "--from", "p1.md"]).status.success());
+    assert!(elf(&root, &["trial", "write", "--from", "p2.md"]).status.success());
+    let text = fs::read_to_string(&p).unwrap();
+    assert!(text.contains(&format!("goal: 'g'\n{line}\nconclusion: ''\n")), "{text}");
+    assert_cmd::Command::cargo_bin("elf").unwrap().env("ELF_DISPATCH", "off").args(["check", "logs"]).current_dir(&root).assert().code(0);
+    // 종료: handoff 줄은 그대로, Phase 2가 있으므로 남은 trial 경고 없음
+    fs::write(root.join("c.md"), "---\nconclusion: '결론'\n---\n").unwrap();
+    let out = elf(&root, &["session", "close", "--from", "c.md"]);
+    assert!(out.status.success() && !String::from_utf8_lossy(&out.stdout).contains("without Phase 2"));
+    assert!(fs::read_to_string(&p).unwrap().contains(&format!("{line}\nconclusion: '결론'\n")));
 }

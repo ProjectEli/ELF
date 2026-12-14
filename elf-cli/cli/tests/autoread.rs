@@ -29,13 +29,15 @@ fn settings_path(root: &Path) -> PathBuf {
     root.join(".claude").join("settings.json")
 }
 
-/// 진행 중 세션 로그를 직접 배치 (YAML 헤더 — header.rs 형식).
-fn write_active_log(root: &Path, num: u32, handoff: &str) {
+/// 진행 중 세션 로그를 직접 배치 (YAML 헤더 — header.rs 형식). `text` = goal, t01 제목, t01 해석 첫 줄
+/// (v3.11 S066 t02: autoread는 헤더 handoff 대신 trial에서 읽은 상태를 보여 줌).
+fn write_active_log(root: &Path, num: u32, text: &str) {
     let id = format!("S{num:03}");
-    let mut h = elf_cli::header::Header::new("2026-07-16", "t");
-    h.handoff = handoff.to_string();
-    let content = format!("{}# {id}: test session {num}
-", elf_cli::header::render(&h));
+    let h = elf_cli::header::Header::new("2026-07-16", text);
+    let content = format!(
+        "{}# {id}: test session {num}\n\n## t01: {text}\n<!-- elf-trial: phase1 2026-07-16T10:00:00+09:00 ~ 2026-07-16T10:00:00+09:00 (1 writes); phase2 2026-07-16T11:00:00+09:00 -->\n\n### 목표 (Goal)\n- g\n\n### 해석 (Interpretation)\n- {text}\n\n---\n\n## t02: 다음\n<!-- elf-trial: phase1 2026-07-16T12:00:00+09:00 ~ 2026-07-16T12:00:00+09:00 (1 writes) -->\n\n### 목표 (Goal)\n- g\n",
+        elf_cli::header::render(&h)
+    );
     fs::create_dir_all(root.join("2_Log/S")).unwrap();
     fs::write(root.join("2_Log/S").join(format!("{id}_log.md")), content).expect("write log");
 }
@@ -235,12 +237,14 @@ fn digest_caps_active_sessions_and_truncates_handoff() {
     for shown in ["S008", "S007", "S006", "S005", "S004"] {
         assert!(d.contains(shown), "missing {shown}");
     }
-    assert!(!d.contains("S003:"));
+    assert!(!d.contains("S003 goal:"));
     assert!(d.contains("more active"));
-    // Handoff 200자 절단 + ellipsis (300자 원문 미포함)
-    assert!(d.contains(&"가".repeat(200)));
-    assert!(!d.contains(&"가".repeat(201)));
-    assert!(d.contains('…'));
+    // 세션당 3줄: goal(120자), trial 수와 Phase 2 없는 trial, 마지막 trial(제목, Phase), 마지막 해석 첫 줄(160자)
+    assert!(d.contains(&format!("S008 goal: {}…\n", "가".repeat(120))), "{d}");
+    assert!(d.contains("  trials 2 (without Phase 2: t02); last t02: 다음 · Phase 1\n"), "{d}");
+    assert!(d.contains(&format!("  last result (t01): {}…\n", "가".repeat(160))), "{d}");
+    assert!(!d.contains(&"가".repeat(161)));
+    assert!(d.contains("state read from the trials"));
 }
 
 // ── fulltext (config 선언식 전문 주입 — ContextReanchor 개정판, S031 t16) ──────

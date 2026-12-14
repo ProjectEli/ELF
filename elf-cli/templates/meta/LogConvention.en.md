@@ -1,6 +1,6 @@
 # LogConvention: ELF Logging Standard
 
-The rules every human and AI agent in an ELF project follows for writing experiment logs, saving result files, and handoff.
+The rules every human and AI agent in an ELF project follows for writing experiment logs, saving result files, and handing work over.
 
 How to read it: §0 summarizes the judgment rules that apply to every trial; autoread adds it at session start and after a context rebuild. Each section puts the judgment rules (what the agent and the user decide) first and "What the tool does" (what elf commands write or check) after. Command details come from the command output and `elf <command> --help`.
 
@@ -12,7 +12,7 @@ Only the judgment rules for every trial. Items already in the `AGENTS.md` standi
 
 - **S or G**: work on its own output = S; a change to rules, structure, templates, or tool settings for all later work = G (§1)
 - **Log content**: facts only (parameters, results, errors and fixes). Ideas in `1_Concept/13_Ideas/`, multi-session plans in `1_Concept/12_Planning/` (§1)
-- **goal, handoff, conclusion, user_note**: goal = the session goal in 1-2 sentences. handoff = `valid conclusions; pending …; refs …`, rewritten whole, no history. conclusion = the valid final conclusion at close. user_note = the user's own words only (§2)
+- **goal, conclusion, user_note**: goal = the session goal in 1-2 sentences. conclusion = the valid final conclusion at close. user_note = the user's own words only (§2)
 - **Style**: short list items, no paragraphs. Move hypotheses over 5 items or reasoning over 5 steps to `1_Concept/12_Planning/` (§2)
 - **Figure pre-registration**: a figure-producing trial lists its expected outputs in Prediction (§2)
 - **Refinement**: regenerating a working output with new parameters or looks = the next trial (delta and reason in Conditions); keep scripts and figures versioned (§2, §3.3)
@@ -49,7 +49,6 @@ created: YYYY-MM-DD
 modified: YYYY-MM-DD
 status: ongoing
 goal: '{1-2 sentences on the session core goal}'
-handoff: '{current state; pending work; references}'
 conclusion: ''
 user_note: ''
 ---
@@ -63,13 +62,13 @@ user_note: ''
 
 ### Header rules
 - **goal**: 1-2 sentences on the session's core goal.
-- **handoff**: a replace-style state snapshot in three `;` parts: `valid conclusions and where they are (e.g. "A rejected, B adopted"); pending; references (the synthesis trial)`. Rewrite it whole; do not list history or completed steps (details belong to the trials). `;` only separates parts: use commas inside a part, and start the pending and reference parts with their labels (`pending`, `refs`). On handover or after a context rebuild, read the front matter (`Read(offset=0, limit=9)`) to restore the state.
+- **Progress**: not written separately. The tool computes it from the trial list and the Phase records (`elf log show <ID>`, autoread). Remaining work goes in Phase 1 of the next trial or in `1_Concept/12_Planning/`. On handover or after a context rebuild, restore the state with `elf log show <ID>`. The `handoff` line in logs made before 3.11 is a past record.
 - **conclusion**: the final conclusion at close (the currently valid result).
-- **user_note**: the user's own thoughts at close (decisions, next steps, remaining uncertainty). **The user's own words only**; the agent never invents or summarizes them (keeps the user's judgment apart from the agent's reading). `''` when skipped.
+- **user_note**: the user's own thoughts at close (decisions, next steps, remaining uncertainty). **The user's own words only**; the agent never invents or summarizes them (keeps the user's judgment apart from the agent's reading). `''` when the user gave none.
 
 #### What the tool does
-- Only elf commands write the header (7 YAML keys): goal = `elf session new --goal`; handoff = the YAML block at the top of the `--from` file of `elf trial new`, `elf trial write`, `elf session close`; conclusion and user_note = `elf session close --from` (§5.1, §5.2). In a `--from` file, wrap values in single quotes and write a `'` inside a value as `''`.
-- Values per status (checked by `elf check logs`): `ongoing` = conclusion and user_note `''` / `complete` = conclusion required / `deprecated` = the deprecation reason and replacement in handoff (§6).
+- Only elf commands write the header (6 YAML keys): goal = `elf session new --goal`; conclusion and user_note = `elf session close --from` (§5.2). In a `--from` file, wrap values in single quotes and write a `'` inside a value as `''`.
+- Values per status (checked by `elf check logs`): `ongoing` = conclusion and user_note `''` / `complete` = conclusion required / `deprecated` = the deprecation reason and replacement in conclusion (§6).
 
 ### Body rules
 - **Writing language**: write in the `PROJECT_LANG` language (EliRule §3), in short list items rather than paragraphs.
@@ -83,7 +82,7 @@ user_note: ''
 - **Hypothesis and Prediction (Phase 1)**: written before the run (a hypothesis fitted to results tests nothing). Short list items, no paragraphs, quantified where possible. Over 5 hypotheses or 5 reasoning steps: move them to `1_Concept/12_Planning/` and leave a one-line cross-ref.
 - **Observation (Phase 2)**: written after the run. A prediction-versus-observation table is recommended.
 - **Interpretation first line**: one of `Prediction match: match / partial / mismatch` (older logs may carry earlier labels; they stay valid). The line checks prediction against result at a glance; the mechanism follows from the second line.
-- **Where follow-ups go**: no next-session-candidates section (one in an older log stays valid). While active = the pending part of handoff; at close = conclusion; across sessions = `1_Concept/12_Planning/`.
+- **Where follow-ups go**: no next-session-candidates section (one in an older log stays valid). While active = Phase 1 of the next trial; at close = conclusion; across sessions = `1_Concept/12_Planning/`.
 - **Background section (optional)**: only when the context exceeds the goal (prior-session synthesis, several inputs), 1-2 lines above `### Goal`. No empty background.
 - **Initiator**: name who started the work or a pivot in Background (else Goal) in one word (`raised by the user` / `proposed by the AI`). When a user statement is the basis of the work, it may be quoted in Background (an in-progress opinion). The user's thoughts at close go in the header `user_note`.
 - **Rule-change reference (S trials)**: when a rule or structure changes during research, write the change in a G trial and leave only one line `- Rule change: G004 t03` in the affected S trial's `### Conditions` (the reason lives only in G).
@@ -162,8 +161,9 @@ Content moved to Planning is marked in the original log with a blockquote stub:
 
 When an AI agent starts a new session:
 
-- [ ] Research = `elf session new "<title>" --goal '<goal>'` (`2_Log/S/`); governance (rules, structure, templates, tool settings) = `elf session new --gov "<title>" --goal '<goal>'` (`2_Log/G/`). Several sessions may be ongoing (one session per task for parallel work; with several, pass `--session` to trial commands). goal = the session's core goal in 1-2 sentences (§2)
-- [ ] If a preceding session is continued, read its handoff and conclusion and reflect them in the new trial t01's `### Background` / `### Hypothesis` (write the session id in Background)
+- [ ] Session boundary: one session covers one goal. When new work falls outside the goal of the ongoing session, open a new session. Close the earlier session you opened if it is finished (§5.2); leave it open if it is not. Ask the user when unsure
+- [ ] Research = `elf session new "<title>" --goal '<goal>'` (`2_Log/S/`); governance (rules, structure, templates, tool settings) = `elf session new --gov "<title>" --goal '<goal>'` (`2_Log/G/`). Several sessions may be ongoing (one session per unfinished or parallel task; with several, pass `--session` to trial commands). goal = the session's core goal in 1-2 sentences (§2)
+- [ ] If a preceding session is continued, read its conclusion and trial list (`elf log show <ID>`) and reflect them in the new trial t01's `### Background` / `### Hypothesis` (write the session id in Background)
 - [ ] Create `6_Exp/61_Sim/Data/S{NNN}/`, write scripts `6_Exp/61_Sim/Scripts/S{NNN}_*.m`, save the .mat and .png results after the run
 - [ ] Add a trial (t{NN}) to the log: parameters, results, image paths (§5.1)
 - [ ] When a script is done: one-off scripts go to `Scripts/Archive/`, general ones stay at the root
@@ -181,19 +181,16 @@ Logs are written only with the commands below. Keep hand edits to typos in conte
 | Revise Phase 1 (during user review, any number of times) | `elf trial write [tNN] --from <Phase 1 file>` |
 | Run after approval, results | `elf trial write [tNN] --from <Phase 2 file>` |
 
-Without tNN, the last trial of the ongoing session is used. A YAML block at the top of the file (only key: `handoff`) replaces the header handoff. One file holds the sections of one phase only.
+Without tNN, the last trial of the ongoing session is used. One file holds the sections of one phase only.
 
 **Phase 1: before the run (stop point)**
 - [ ] (optional) `### Background`. Only when the context exceeds the goal: entry intent, **initiator**, one line on a path rejected at entry
 - [ ] `### Goal` (the task's what), `### Conditions` (parameters, constraints), `### Hypothesis` (3-5 suspected mechanisms or effects, short items), `### Prediction` (1-3 concrete results, quantified where possible; a figure-producing trial lists its expected outputs: §2)
 - [ ] Run `elf trial new "<title>" --from <file>`
-- [ ] **Stop**: show Phase 1 to the user and get confirmation. Put "t{NN} Phase 1 awaiting user confirmation" in the pending part of handoff. Apply requested changes with `elf trial write --from`. An AI in auto mode keeps this stop too
+- [ ] **Stop**: show Phase 1 to the user and get confirmation. Apply requested changes with `elf trial write --from`. An AI in auto mode keeps this stop too
 
-Example `--from` file (the top YAML block is optional):
+Example `--from` file:
 ```markdown
----
-handoff: 'state = …; pending = …; refs t03'
----
 ### Goal
 - …
 ```
@@ -212,22 +209,21 @@ handoff: 'state = …; pending = …; refs t03'
 ### 5.2 Session-close Standard Procedure
 
 - [ ] **Run `elf check logs` and resolve the warnings** (missing embeds, structure violations) or state intentional exceptions (`<!-- noembed: file.png -->`)
-- [ ] Clean up handoff: finish the pending part or move it to a `12_Planning/` document (`elf session close` warns if it remains)
-- [ ] The agent drafts the conclusion (the currently valid final result, no history)
-- [ ] Show the draft to the user for **approval** and ask for the user's own note (`user_note`). The user's words only; empty if skipped
-- [ ] Write the close file and run `elf session close --from <file>`
+- [ ] Settle remaining work: finish it or move it to a `12_Planning/` document (`elf session close` warns when a trial has no Phase 2)
+- [ ] Write the conclusion (the currently valid final result, no history). Put the user's own words in user_note when the user gave any; empty otherwise
+- [ ] Write the close file and run `elf session close --from <file>`, then tell the user which session was closed and its conclusion
+- To correct the conclusion or user_note of a closed session: `elf session close <ID> --from <file>`
 
 Example close file:
 ```markdown
 ---
 conclusion: '…'
 user_note: '…'
-handoff: ''
 ---
 ```
 
 #### What the tool does
-- `elf session close --from`: allowed keys = `conclusion` (required), `user_note`, `handoff`. It sets status to `complete` and regenerates `Registry.md` and the explorer settings (the file is not moved).
+- `elf session close --from`: allowed keys = `conclusion` (required), `user_note`. It sets status to `complete` and regenerates `Registry.md` and the explorer settings (the file is not moved). On a closed session it replaces only the conclusion and user_note given in the file (status unchanged). A deprecated session is refused.
 
 ---
 
@@ -237,7 +233,7 @@ Deprecated = a record that was tried but is no longer a basis for current decisi
 
 - Agent reading: **unpack stored content (`elf deprecate show`) only when the user asks.**
 - The goal and title of a trace stay so the session can be recognized. If either carries the withdrawn claim, change it to a neutral wording with the user at deprecation time.
-- Remaining references: the handoff, the conclusion, and other documents pointing at a deprecated id are not edited by the tool; they are printed as `review:` lines for the agent to handle with the user.
+- Remaining references: the conclusion and other documents pointing at a deprecated id are not edited by the tool; they are printed as `review:` lines for the agent to handle with the user.
 - Bulk substitution: when replacing middle dots (`·`) with commas in bulk, skip the `> **Deprecated**:` lines. Their ` · ` is a field separator read by elf (the exception in the EliRule §3 typography rule).
 
 ### What the tool does

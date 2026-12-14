@@ -13,7 +13,7 @@ ELF consists of a folder structure for research projects, rules that AI agents f
 | What you can do | How |
 |---|---|
 | Record | Every change is written down as a trial: the hypothesis and prediction before the run, the observation and lesson after it |
-| Resume | A month later, or in a new conversation, the agent reads the session's handoff and conclusion and continues from there |
+| Resume | A month later, or in a new conversation, the agent reads the session's goal, trial list and conclusion and continues from there |
 | Trace | One number such as `S012 t02` finds the log, script, data, and figure together |
 | Check | `elf check` finds missing figures, broken links, and registry mismatches |
 
@@ -22,7 +22,7 @@ ELF consists of a folder structure for research projects, rules that AI agents f
 | Unit | What it is | What it holds |
 |---|---|---|
 | **trial** `t##` | one change = one experiment | phase 1 (before the run): goal, conditions, hypothesis, prediction / phase 2 (after): observation, interpretation, lesson, files |
-| **session** `S###` | one goal, with trials accumulating under it | a header (status, goal, handoff, conclusion) and t01, t02, …; on close, the conclusion goes into the header and `Registry.md` |
+| **session** `S###` | one goal, with trials accumulating under it | a header (status, goal, conclusion) and t01, t02, …; on close, the conclusion goes into the header and `Registry.md` |
 
 ```text
 S012  goal: SNR by wavelength
@@ -59,7 +59,7 @@ ELF is used together with an AI agent such as Claude Code or Codex. To use it wi
    cd MyProject
    ```
 
-   This prints `[elf] created MyProject (ELF v3.10.0, preset: exp, lang: en-US)` and creates the folder structure, `AGENTS.md` (the rule summary the agent reads first), and `2_Log/S/` (where session logs go). The agent starts by reading `AGENTS.md`, so there is nothing else to set up. `--lang en-US` makes the agent answer in English and adds English copies of the rule documents for reading; the operative rules are Korean. Presets, languages, and the files created are covered in [Creating and updating projects](docs/projects.md).
+   This prints `[elf] created MyProject (ELF v3.11.0, preset: exp, lang: en-US)` and creates the folder structure, `AGENTS.md` (the rule summary the agent reads first), and `2_Log/S/` (where session logs go). The agent starts by reading `AGENTS.md`, so there is nothing else to set up. `--lang en-US` makes the agent answer in English and adds English copies of the rule documents for reading; the operative rules are Korean. Presets, languages, and the files created are covered in [Creating and updating projects](docs/projects.md).
 
 3. Open the project folder in your agent and ask it to start a session.
 
@@ -83,7 +83,7 @@ ELF is used together with an AI agent such as Claude Code or Codex. To use it wi
 
    > Close the session.
 
-   The agent runs `elf check logs` to find missing figures or format errors, proposes the conclusion, and closes with `elf session close --from <file>` after you approve it. The log stays in `2_Log/S/`; its status becomes complete and `Registry.md` shows the conclusion.
+   The agent runs `elf check logs` to find missing figures or format errors, closes with `elf session close --from <file>`, and tells you the conclusion. The log stays in `2_Log/S/`; its status becomes complete and `Registry.md` shows the conclusion. You do not have to ask: when work moves to a different goal, the agent closes the finished session and opens a new one. A conclusion can be corrected later with `elf session close S001 --from <file>`.
 
 Without an agent, run the same commands yourself: write the sections or the conclusion to a file and pass it with `--from`.
 
@@ -149,7 +149,7 @@ This is an English project (`--lang en-US`). A Korean project writes the same se
 |---|---|---|
 | Starting a session | "Create a new session. Goal: SNR by wavelength." | Creates the log and a registry row with `elf session new`, writes phase 1 of t01, and runs phase 2 after you approve |
 | Changing a condition | "Raise the photon count to 1e9 and run again." | Records in t02 the change from t01, its reason, and the hypothesis. After the run, puts the figure in Observation and compares it with the prediction |
-| Resuming work | (a month later, or in a new conversation) "Where were we on the SNR comparison?" | Reads the handoff and `Registry.md` and continues |
+| Resuming work | (a month later, or in a new conversation) "Where were we on the SNR comparison?" | Reads `Registry.md` and the session's trial list and continues |
 | Tracing evidence | "Fig 3 says 810 nm. What is that based on?" | Shows the S012 t01 to t03 records with their script and data paths |
 | Writing a paper | "Outline the manuscript from the conclusions so far." | Collects the session conclusions into `7_Paper/72_Drafts` |
 
@@ -170,9 +170,8 @@ Step-by-step examples are in [Starting examples](docs/examples.md).
 |---|---|
 | `S###`, `G###`, `t##` | Research session, governance session, and trial numbers. The log, script, data, and figure share them |
 | delta | What changed from the previous trial, and why |
-| handoff | One line of current state in the session header, "valid conclusion; pending; references", rewritten as a whole |
 | status | `ongoing`, `complete`, or `deprecated` in the log header. Logs stay in place, so the status shows whether a record is current |
-| Registry | `Registry.md` in `2_Log/S/` and `2_Log/G/`, generated from the log headers: one row per session (status, conclusion or handoff) |
+| Registry | `Registry.md` in `2_Log/S/` and `2_Log/G/`, generated from the log headers: one row per session (status, conclusion; the goal while ongoing) |
 | Deprecated | Content you decided to withdraw. It is removed from the document and kept compressed in `.elf/deprecated/`; a marker line stays. Not a basis for current decisions |
 
 ## Components
@@ -183,7 +182,7 @@ The rule documents are in `.elf/managed/` in your project.
 |---|---|---|
 | `AGENTS.md` | The rule summary the agent reads first. Project-specific rules go in `0_Meta/ProjectRule.md` | [Creating and updating projects](docs/projects.md) |
 | `elf check` | Checks the install and settings, the managed files, and the logs. `elf session close` also checks the logs before closing | [Checks](docs/check.md) |
-| `elf autoread` | Makes the agent read the rule summary and the handoff again after the conversation is compacted or restarted. In Claude Code, hooks run it automatically | [Reading the rules again](docs/autoread.md) |
+| `elf autoread` | Makes the agent read the rule summary and the state of the ongoing sessions again after the conversation is compacted or restarted. In Claude Code, hooks run it automatically | [Reading the rules again](docs/autoread.md) |
 | `elf deprecate` | Removes content you decided to withdraw and keeps the original compressed | [Deprecating content](docs/deprecate.md) |
 | Approval before the run | The agent waits for your approval after phase 1, even in autonomous mode | `LogConvention.md` §5.1 |
 | One writer | Each session log has one writer, an agent or a person. When several agents work in parallel, each opens its own session | `EliRule.md` |

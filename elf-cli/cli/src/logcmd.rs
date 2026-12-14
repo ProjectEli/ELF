@@ -26,12 +26,61 @@ fn title_of(body: &str) -> String {
     body.lines().find(|l| l.starts_with("# ")).map(|l| l.trim_start_matches("# ").to_string()).unwrap_or_default()
 }
 
+/// 목록 한 줄의 요약: 진행 중 = goal, 그 밖 = conclusion(3.11 전에 폐기한 기록은 사유가 handoff에 있음).
 fn summary(h: &Header) -> &str {
     match h.status {
-        Status::Ongoing => &h.handoff,
+        Status::Ongoing => &h.goal,
         _ if h.conclusion.is_empty() => &h.handoff,
         _ => &h.conclusion,
     }
+}
+
+/// 진행 상태 — 도구가 trial에서 계산(v3.11 S066 t02, 헤더 handoff를 대신함).
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Progress {
+    pub trials: usize,
+    /// 마지막 trial의 제목 줄(`tNN: 제목`)과 상태(`Phase 1`, `Phase 2`, `deprecated`)
+    pub last: Option<(String, &'static str)>,
+    /// Phase 2가 없는 trial 번호(폐기한 trial 제외)
+    pub pending: Vec<String>,
+    /// 마지막으로 Phase 2를 쓴 trial의 번호와 해석 절 첫 줄
+    pub last_result: Option<(String, String)>,
+}
+
+/// 로그 본문(헤더 뒤) → 진행 상태. Phase 2 = 도구 주석의 phase2 시각 또는 Phase 2 절의 존재(주석 없는 옛 trial).
+pub fn progress(body: &str) -> Progress {
+    let lines: Vec<&str> = body.split('\n').collect();
+    let heads: Vec<usize> = (0..lines.len()).filter(|&i| lines[i].starts_with("## t")).collect();
+    let mut p = Progress { trials: heads.len(), ..Default::default() };
+    for (k, &i) in heads.iter().enumerate() {
+        let end = heads.get(k + 1).copied().unwrap_or(lines.len());
+        let title = lines[i].trim_start_matches("## ").trim().to_string();
+        let id = title.split(':').next().unwrap_or("").trim().to_string();
+        let next = lines.get(i + 1).copied().unwrap_or("");
+        let deprecated = next.starts_with(crate::deprecate::MARKER_PREFIX);
+        let has_p2 = TrialMeta::parse(next).is_some_and(|m| m.p2.is_some())
+            || lines[i + 1..end].iter().filter_map(|l| crate::validate::section_key(l)).any(|k| crate::trial::PHASE2.contains(&k));
+        let phase = if deprecated {
+            "deprecated"
+        } else if has_p2 {
+            "Phase 2"
+        } else {
+            "Phase 1"
+        };
+        if !deprecated && !has_p2 {
+            p.pending.push(id.clone());
+        }
+        if has_p2 {
+            let first = (i + 1..end)
+                .find(|&j| crate::validate::section_key(lines[j]) == Some("해석"))
+                .and_then(|j| lines[j + 1..end].iter().take_while(|l| !l.starts_with("### ")).map(|l| l.trim()).find(|l| !l.is_empty()));
+            if let Some(t) = first {
+                p.last_result = Some((id.clone(), t.trim_start_matches("- ").to_string()));
+            }
+        }
+        p.last = Some((title, phase));
+    }
+    p
 }
 
 /// `elf log`: 목록 줄(머리 없이). 이전 형식이면 SessionError::Legacy.
@@ -123,6 +172,25 @@ pub fn run_show(root: &Path, id: &str, trial: Option<&str>) -> Result<Vec<String
 mod tests {
     use super::*;
     use crate::session::{SessionNewOptions, run_session_new};
+
+    /// v3.11(S066 t02): 진행 상태를 trial에서 읽음 — 도구 주석, 주석 없는 옛 trial(Phase 2 절의 유무), 폐기한 trial.
+    #[test]
+    fn progress_is_read_from_trials() {
+        assert_eq!(progress("# S001: t\n\n<!-- 규범 -->\n"), Progress::default());
+        let body = "# S001: t\n\n\
+## t01: 첫\n<!-- elf-trial: phase1 a ~ a (2 writes); phase2 b -->\n\n### 목표 (Goal)\n- g\n\n### 해석 (Interpretation)\n\n- 예상 일치 정도: 일치\n- 둘째 줄\n\n### 교훈 (Lessons)\n- l\n\n---\n\n\
+## t02: (폐기 S001-D01)\n> **Deprecated**: S001-D01 · 2026-11-09 · t02\n\n---\n\n\
+## t03: 옛 형식\n\n### 목표 (Goal)\n- g\n\n### Interpretation\nPrediction match: partial\n\n---\n\n\
+## t04: 대기\n<!-- elf-trial: phase1 a ~ a (1 writes) -->\n\n### 목표 (Goal)\n- g\n";
+        let p = progress(body);
+        assert_eq!(p.trials, 4);
+        assert_eq!(p.last, Some(("t04: 대기".to_string(), "Phase 1")));
+        assert_eq!(p.pending, vec!["t04".to_string()], "deprecated and finished trials are not pending");
+        assert_eq!(p.last_result, Some(("t03".to_string(), "Prediction match: partial".to_string())));
+        let first = progress(&body[..body.find("## t02").unwrap()]);
+        assert_eq!(first.last_result, Some(("t01".to_string(), "예상 일치 정도: 일치".to_string())));
+        assert_eq!((first.last, first.pending.len()), (Some(("t01: 첫".to_string(), "Phase 2")), 0));
+    }
 
     #[test]
     fn list_orders_ongoing_first_and_show_lists_trials() {
