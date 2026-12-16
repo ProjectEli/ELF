@@ -123,7 +123,7 @@ fn lower_lines_are_refused_and_other_lines_are_run_by_that_version() {
     let env = [("ELF_HOME", home.to_str().unwrap()), ("ELF_RELEASES", rel.to_str().unwrap()), ("ELF_DISPATCH", "trace")];
     let (code, _, err) = elf_env(&old, &env, &["update", "--to", "2.27"]);
     assert!(code == 1 && err.contains("cannot obtain elf 2.27.x"), "{err}");
-    // 보관소의 v2.27.9(이 시험 빌드 복사본)로 넘김 — 3.0 이전 버전에는 `--to`를 빼고 넘기므로, 받은 쪽은 인수 없는
+    // 보관소의 v2.27.9(이 시험 빌드 복사본)로 넘김: 3.0 이전 버전에는 `--to`를 빼고 넘기므로, 받은 쪽은 인수 없는
     // `elf update`로 실행(복사본은 3.0 코드라 동의 요약을 출력)
     let d = home.join("versions/v2.27.9");
     fs::create_dir_all(&d).unwrap();

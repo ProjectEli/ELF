@@ -1,4 +1,4 @@
-//! `elf log` — 세션 로그 목록과 보기(읽기 전용, P022 §6, S044 t18). 관련 계산 없음.
+//! `elf log`: 세션 로그 목록과 보기(읽기 전용, P022 §6, S044 t18). 관련 계산 없음.
 //!
 //! `elf log` = 목록(진행 중 먼저, 이어서 번호 내림차순; 상태와 결론 또는 handoff 한 줄).
 //! `elf log show <ID>` = 헤더와 trial 목록(제목, Phase 기록), `elf log show <ID> <tNN>` = 그 trial 본문.
@@ -35,7 +35,7 @@ fn summary(h: &Header) -> &str {
     }
 }
 
-/// 진행 상태 — 도구가 trial에서 계산(v3.11 S066 t02, 헤더 handoff를 대신함).
+/// 진행 상태: 도구가 trial에서 계산(v3.11 S066 t02, 헤더 handoff를 대신함).
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Progress {
     pub trials: usize,
@@ -95,7 +95,7 @@ pub fn run_list(root: &Path) -> Result<Vec<String>, SessionError> {
                 let t = title_of(&text[at..]);
                 rows.push((l, h, t));
             }
-            Err(e) => bad.push(format!("{}: header line {}: {} — run `elf check logs`", logs::rel_of(&l), e.line, e.message)),
+            Err(e) => bad.push(format!("{}: header line {}: {}; run `elf check logs`", logs::rel_of(&l), e.line, e.message)),
         }
     }
     rows.sort_by(|a, b| {
@@ -107,13 +107,13 @@ pub fn run_list(root: &Path) -> Result<Vec<String>, SessionError> {
         .iter()
         .map(|(l, h, t)| {
             let s = summary(h);
-            let tail = if s.is_empty() { String::new() } else { format!(" — {}", cut(s, CELL)) };
+            let tail = if s.is_empty() { String::new() } else { format!(": {}", cut(s, CELL)) };
             format!("{} · {} · {} · {}{tail}", l.id, h.status.as_str(), h.modified, cut(t.split_once(": ").map_or(t.as_str(), |x| x.1), 60))
         })
         .collect();
     out.extend(bad.into_iter().map(|b| format!("warn: {b}")));
     if out.is_empty() {
-        out.push("no session logs yet — start one with `elf session new \"<title>\" --goal '<goal>'`".into());
+        out.push("no session logs yet; start one with `elf session new \"<title>\" --goal '<goal>'`".into());
     }
     Ok(out)
 }
@@ -203,7 +203,7 @@ mod tests {
         assert!(d.iter().any(|x| x == "handoff (deprecation reason, before 3.11): 폐기 S002-D01: 조건 오류"), "{d:?}");
     }
 
-    /// v3.11(S066 t02): 진행 상태를 trial에서 읽음 — 도구 주석, 주석 없는 옛 trial(Phase 2 절의 유무), 폐기한 trial.
+    /// v3.11(S066 t02): 진행 상태를 trial에서 읽음: 도구 주석, 주석 없는 옛 trial(Phase 2 절의 유무), 폐기한 trial.
     #[test]
     fn progress_is_read_from_trials() {
         assert_eq!(progress("# S001: t\n\n<!-- 규범 -->\n"), Progress::default());
@@ -235,7 +235,7 @@ mod tests {
         fs::write(&p, format!("{c}\n## t01: 시도\n<!-- elf-trial: phase1 2026-11-09T10:00:00+09:00 ~ 2026-11-09T10:00:00+09:00 (1 writes); phase2 2026-11-09T11:00:00+09:00 -->\n\n### 목표 (Goal)\n- x\n\n---\n\n## t02: (폐기 S001-D01)\n> **Deprecated**: S001-D01 · 2026-11-09 · t02\n")).unwrap();
         let l = run_list(root).unwrap();
         assert!(l[0].starts_with("G001 · ongoing") && l[1].starts_with("S002 · ongoing") && l[2].starts_with("S001 · complete"), "{l:?}");
-        assert!(l[2].ends_with("— 결론 1"), "{l:?}");
+        assert!(l[2].ends_with(": 결론 1"), "{l:?}");
         let s = run_show(root, "S001", None).unwrap();
         assert!(s.iter().any(|x| x == "trials: 2"), "{s:?}");
         assert!(s.iter().any(|x| x == "  t01: 시도 · Phase 2 (1 Phase 1 write(s))"), "{s:?}");

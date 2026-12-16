@@ -1,9 +1,9 @@
-//! [이식] ELF v2.27.4 `tests/session.rs` — 이전 형식(2.27) 저장소에서 2.28.1이 2.27.4와 같이 동작하는지(동결 모듈, 명령 분기).
+//! [이식] ELF v2.27.4 `tests/session.rs`: 이전 형식(2.27) 저장소에서 2.28.1이 2.27.4와 같이 동작하는지(동결 모듈, 명령 분기).
 //! fixture = `legacy_common::legacy_init`(2.27.4 init 결과). init, update 기능 테스트는 새 구조 테스트가 담당해 뺌.
 
 mod legacy_common;
 use legacy_common::legacy_init;
-// t01 통합: `elf session new` — init 프로젝트에 세션 생성, 등록, escalation 동작.
+// t01 통합: `elf session new`: init 프로젝트에 세션 생성, 등록, escalation 동작.
 
 use assert_cmd::Command;
 use elf_cli::init::InitOptions;
@@ -77,9 +77,9 @@ fn number_derives_from_archive_too() {
     assert_eq!(run_session_new(&root, &opts("Next")).unwrap().id, "S006");
 }
 
-// S030: session new는 Registry 손상에 내성 — 파일 index(로그)로 번호를 내고 경고를 노출한다.
-// (구 동작 "손상=Escalation 중단, 무변경"의 의도적 전환 — 멀티에이전트 가용성 우선. validate/close의
-//  Registry 파싱 escalation은 그대로 유지 — 진단, 종료는 정합한 Registry를 요구.)
+// S030: session new는 Registry 손상에 내성: 파일 index(로그)로 번호를 내고 경고를 노출한다.
+// (구 동작 "손상=Escalation 중단, 무변경"의 의도적 전환: 멀티에이전트 가용성 우선. validate/close의
+//  Registry 파싱 escalation은 그대로 유지: 진단, 종료는 정합한 Registry를 요구.)
 #[test]
 fn malformed_registry_falls_back_to_log_index_with_warning() {
     let tmp = tempdir().unwrap();
@@ -88,7 +88,7 @@ fn malformed_registry_falls_back_to_log_index_with_warning() {
     fs::write(root.join(REG), "Session\tDate\tTitle\tStatus\tKey Finding\tArchive Path\nS001\t2026-06-13\tFoo\t★ 활성\n").unwrap();
 
     let res = run_session_new(&root, &opts("X")).unwrap();
-    assert_eq!(res.id, "S002"); // 파일 index(S001)+1 — Registry 무시
+    assert_eq!(res.id, "S002"); // 파일 index(S001)+1: Registry 무시
     assert!(res.warnings.iter().any(|w| w.contains("unparseable")), "{:?}", res.warnings);
     assert!(root.join("2_Log/S002_log.md").exists()); // 로그는 생성됨(중단 아님)
     // 새 행은 raw append(손상부 보존, 데이터 무손실)
@@ -115,7 +115,7 @@ fn merge_conflict_registry_still_numbers_from_log_index() {
     assert!(root.join("2_Log/S006_log.md").exists());
 }
 
-// §12.13 ①: 동시 세션 생성 원자성 — create_new(O_EXCL) 번호 예약 + Registry O_APPEND.
+// §12.13 ①: 동시 세션 생성 원자성: create_new(O_EXCL) 번호 예약 + Registry O_APPEND.
 // barrier로 8스레드 동시 출발: 전 성공, 번호 전부 고유, 로그 실존, Registry 행 무손실(lost update 0).
 #[test]
 fn concurrent_session_new_yields_unique_numbers_and_loses_no_registry_rows() {
@@ -144,7 +144,7 @@ fn concurrent_session_new_yields_unique_numbers_and_loses_no_registry_rows() {
         let c = fs::read_to_string(root.join(format!("2_Log/{id}_log.md"))).unwrap();
         assert!(c.contains(&format!("# {id}:")), "{id} content intact");
     }
-    // Registry 행 무손실 — 전체 rewrite였다면 일부 소실
+    // Registry 행 무손실: 전체 rewrite였다면 일부 소실
     let reg = fs::read_to_string(root.join(REG)).unwrap();
     for id in &ids {
         assert!(reg.lines().any(|l| l.starts_with(&format!("{id}\t"))), "{id} row present:\n{reg}");
@@ -152,7 +152,7 @@ fn concurrent_session_new_yields_unique_numbers_and_loses_no_registry_rows() {
     assert!(reg.lines().any(|l| l.starts_with("S001\t")), "pre-existing row kept");
 }
 
-// 번호 선점 파일이 있으면 재시도 없이도 다음 번호로 (파일 index 정본 — create_new가 존재 파일과 충돌하지 않음)
+// 번호 선점 파일이 있으면 재시도 없이도 다음 번호로 (파일 index 정본: create_new가 존재 파일과 충돌하지 않음)
 #[test]
 fn preseeded_log_file_advances_number() {
     let tmp = tempdir().unwrap();
@@ -211,7 +211,7 @@ fn e2e_malformed_registry_falls_back_with_warning() {
     let tmp = tempdir().unwrap();
     let root = new_project(tmp.path());
     fs::write(root.join(REG), "Session\tDate\tTitle\tStatus\tKey Finding\tArchive Path\nS001\tbad\n").unwrap();
-    // S030: 손상 Registry여도 exit 0 — 파일 index로 번호 할당 + 경고 노출(중단 아님)
+    // S030: 손상 Registry여도 exit 0: 파일 index로 번호 할당 + 경고 노출(중단 아님)
     let assert = Command::cargo_bin("elf")
         .unwrap()
         .env("ELF_DISPATCH", "off")
@@ -228,7 +228,7 @@ fn e2e_malformed_registry_falls_back_with_warning() {
 
 use elf_cli::legacy::session::{find_log_root, run_session_close, CloseOptions};
 
-/// close 전 자동 validate — 닫는 세션 스코프 경고만 보고, 비차단 (S027 #7: close 직전 = 마지막 검증 기회)
+/// close 전 자동 validate: 닫는 세션 스코프 경고만 보고, 비차단 (S027 #7: close 직전 = 마지막 검증 기회)
 #[test]
 fn close_reports_validate_findings_scoped_and_nonblocking() {
     let tmp = tempdir().unwrap();
@@ -237,7 +237,7 @@ fn close_reports_validate_findings_scoped_and_nonblocking() {
     let viz1 = root.join("6_Exp/64_Viz/S001");
     fs::create_dir_all(&viz1).unwrap();
     fs::write(viz1.join("plot.png"), b"png").unwrap();
-    // 타 세션(S002)의 embed 누락 연출 — 스코프 밖(닫는 세션 아님) 확인용
+    // 타 세션(S002)의 embed 누락 연출: 스코프 밖(닫는 세션 아님) 확인용
     elf_cli::legacy::session::run_session_new(
         &root,
         &elf_cli::legacy::session::SessionNewOptions { title: "other".into(), date: "2026-07-13".into() },
@@ -247,7 +247,7 @@ fn close_reports_validate_findings_scoped_and_nonblocking() {
     fs::create_dir_all(&viz2).unwrap();
     fs::write(viz2.join("other.png"), b"png").unwrap();
 
-    // 타 로그(S002) 본문에 닫는 세션 파일명이 인용된 깨진 링크 연출 — 접두 매칭이
+    // 타 로그(S002) 본문에 닫는 세션 파일명이 인용된 깨진 링크 연출: 접두 매칭이
     // 본문 인용을 스코프로 오귀속하지 않는지 확인(broken cross-ref → …S001_log.md)
     let s002 = root.join("2_Log/S002_log.md");
     let c = fs::read_to_string(&s002)
@@ -264,7 +264,7 @@ fn close_reports_validate_findings_scoped_and_nonblocking() {
         "closing-session validate finding missing: {:?}",
         r.warnings
     );
-    // 스코프: 타 세션(S002) 경고는 미포함 — embed도, 본문 인용(broken cross-ref)도
+    // 스코프: 타 세션(S002) 경고는 미포함: embed도, 본문 인용(broken cross-ref)도
     assert!(
         !r.warnings.iter().any(|w| w.contains("other.png")),
         "out-of-scope finding leaked into close warnings: {:?}",
@@ -315,7 +315,7 @@ fn close_default_picks_single_open() {
     assert_eq!(r.id, "S001");
 }
 
-/// v2.20: 구 `## 다음 세션 후보` 게이트 제거 — 절이 없어도 close 성공, `--force`는 호환용 no-op.
+/// v2.20: 구 `## 다음 세션 후보` 게이트 제거: 절이 없어도 close 성공, `--force`는 호환용 no-op.
 #[test]
 fn close_no_longer_requires_next_section() {
     let tmp = tempdir().unwrap();
@@ -330,7 +330,7 @@ fn close_no_longer_requires_next_section() {
     assert!(root2.join("2_Log/Archive/S001_log.md").exists());
 }
 
-/// 구 템플릿(≤ v2.19) 로그 — 절이 남아 있어도 close 동작 동일(하위호환: 절 유효, 요구 없음).
+/// 구 템플릿(≤ v2.19) 로그: 절이 남아 있어도 close 동작 동일(하위호환: 절 유효, 요구 없음).
 #[test]
 fn close_accepts_legacy_log_with_next_section() {
     let tmp = tempdir().unwrap();
@@ -397,7 +397,7 @@ fn fix_headers_processes_log_and_archive() {
     let old = "# S001: T\n\n> **Created**: x\n> **Modified**: y\n> **Handoff**: -\n\n---\n";
     fs::write(base.join("2_Log/S005_log.md"), old).unwrap();
     fs::write(base.join("2_Log/Archive/S001_log.md"), old).unwrap();
-    fs::write(base.join("2_Log/Wiki_skip.txt"), "ignored").ok(); // .md 아님 — skip (실제론 Wiki/)
+    fs::write(base.join("2_Log/Wiki_skip.txt"), "ignored").ok(); // .md 아님: skip (실제론 Wiki/)
 
     // dry-run: 변경 안 함
     let dry = run_fix_headers(base, true).unwrap();

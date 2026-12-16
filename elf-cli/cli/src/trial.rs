@@ -1,4 +1,4 @@
-//! `elf trial new` / `elf trial write` — trial 만들기와 절 쓰기 (S021 t03, t07; S044 t33~t40).
+//! `elf trial new` / `elf trial write`: trial 만들기와 절 쓰기 (S021 t03, t07; S044 t33~t40).
 //!
 //! - `trial new "<제목>"`: 새 번호, 제목, 도구 주석, Phase 1 틀(정본 trialTemplate의 Phase 1 부분).
 //!   `--from <파일>`은 new 다음 write와 같은 줄임 표기.
@@ -33,10 +33,10 @@ pub const PHASE2_REQUIRED: [&str; 4] = ["관찰", "해석", "교훈", "생성 �
 const META_PREFIX: &str = "<!-- elf-trial:";
 
 pub struct TrialNewOptions {
-    /// trial 제목 — None이면 `[작업 제목]` 유지(틀만 붙일 때)
+    /// trial 제목: None이면 `[작업 제목]` 유지(틀만 붙일 때)
     pub title: Option<String>,
     pub session: Option<String>,
-    /// YYYY-MM-DD — 헤더 modified
+    /// YYYY-MM-DD: 헤더 modified
     pub date: String,
     /// `--from` 파일 내용(Phase 1 절). 맨 앞 YAML 블록의 handoff 키는 무시하고 알림(v3.11)
     pub body: Option<String>,
@@ -44,7 +44,7 @@ pub struct TrialNewOptions {
 }
 
 pub struct TrialWriteOptions {
-    /// 대상 trial `tNN` — None이면 그 세션의 마지막 trial
+    /// 대상 trial `tNN`: None이면 그 세션의 마지막 trial
     pub trial: Option<String>,
     pub session: Option<String>,
     pub date: String,
@@ -227,7 +227,7 @@ pub fn next_trial_number(content: &str) -> u32 {
     trial_numbers(content).into_iter().max().map_or(1, |m| m + 1)
 }
 
-/// trial 범위(줄 인덱스): (제목 줄, 내용 끝 — 뒤쪽 빈 줄과 구분선 `---` 제외).
+/// trial 범위(줄 인덱스): (제목 줄, 내용 끝: 뒤쪽 빈 줄과 구분선 `---` 제외).
 fn trial_span(lines: &[&str], trial_id: &str) -> Option<(usize, usize)> {
     let head = format!("## {trial_id}:");
     let h = lines.iter().position(|l| l.trim_end_matches('\r').starts_with(&head))?;
@@ -280,11 +280,11 @@ fn split_input(raw: &str) -> Result<(bool, String), Vec<String>> {
         if k == header::OLD_HANDOFF {
             handoff = true;
         } else {
-            problems.push(format!("YAML block key '{k}' is not allowed here — a sections file takes no YAML block (LogConvention §5.1)"));
+            problems.push(format!("YAML block key '{k}' is not allowed here; a sections file takes no YAML block (LogConvention §5.1)"));
         }
     }
     if body.lines().any(|l| l.trim_start().starts_with("> **Handoff**:")) {
-        problems.push("the old '> **Handoff**:' line is not used — the header has no handoff since 3.11; remove the line".into());
+        problems.push("the old '> **Handoff**:' line is not used; the header has no handoff since 3.11; remove the line".into());
     }
     if problems.is_empty() { Ok((handoff, body)) } else { Err(problems) }
 }
@@ -298,7 +298,7 @@ fn common_checks(body: &str, lang: LogLang, problems: &mut Vec<String>) -> Optio
     for (n, l) in body.lines().enumerate() {
         if l.starts_with("# ") || l.starts_with("## ") {
             problems.push(format!(
-                "line {}: '{}' — the body holds only '### ' sections; the trial heading comes from the title",
+                "line {}: '{}'; the body holds only '### ' sections; the trial heading comes from the title",
                 n + 1,
                 l.chars().take(40).collect::<String>()
             ));
@@ -308,7 +308,7 @@ fn common_checks(body: &str, lang: LogLang, problems: &mut Vec<String>) -> Optio
     for k in &keys {
         if !PHASE1.contains(&k.as_str()) && !PHASE2.contains(&k.as_str()) {
             problems.push(format!(
-                "non-canonical heading '### {k}' — canonical: {} (Phase 1), {} (Phase 2)",
+                "non-canonical heading '### {k}'; canonical: {} (Phase 1), {} (Phase 2)",
                 sections::names(&PHASE1, lang),
                 sections::names(&PHASE2, lang)
             ));
@@ -318,7 +318,7 @@ fn common_checks(body: &str, lang: LogLang, problems: &mut Vec<String>) -> Optio
     let p2 = keys.iter().any(|k| PHASE2.contains(&k.as_str()));
     match (p1, p2) {
         (true, true) => {
-            problems.push("one file holds the sections of one phase only — write Phase 1, stop for the user's confirmation, run, then write Phase 2 with `elf trial write` (LogConvention §5.1)".into());
+            problems.push("one file holds the sections of one phase only; write Phase 1, stop for the user's confirmation, run, then write Phase 2 with `elf trial write` (LogConvention §5.1)".into());
             None
         }
         (true, false) => Some(1),
@@ -335,7 +335,7 @@ fn required(body: &str, req: &[&str], phase: u8, lang: LogLang, problems: &mut V
     for k in req {
         if !keys.iter().any(|x| x == k) {
             problems.push(format!(
-                "missing '### {}' — Phase {phase} needs {} (LogConvention §5.1)",
+                "missing '### {}'; Phase {phase} needs {} (LogConvention §5.1)",
                 sections::name(k, lang),
                 req.iter().map(|x| sections::name(x, lang)).collect::<Vec<_>>().join(", ")
             ));
@@ -377,7 +377,7 @@ fn read_ongoing(root: &Path, session: Option<&str>) -> Result<(LogFile, header::
     let (h, content) = logs::read(&target)?;
     if h.status != header::Status::Ongoing {
         return Err(SessionError::Rejected(vec![format!(
-            "{} is {} — trials are written only to an ongoing session",
+            "{} is {}; trials are written only to an ongoing session",
             target.id,
             h.status.as_str()
         )]));
@@ -431,7 +431,7 @@ pub fn run_trial_new(root: &Path, opts: &TrialNewOptions) -> Result<TrialResult,
             })
         }
         Some(raw) => {
-            // new 다음 write와 같음 — 검사를 먼저 해서, 거부되면 trial도 만들지 않음
+            // new 다음 write와 같음: 검사를 먼저 해서, 거부되면 trial도 만들지 않음
             let (handoff, body) = split_input(raw).map_err(SessionError::Rejected)?;
             let (body, normalized) = normalize(&body, lang);
             let mut problems = Vec::new();
@@ -480,7 +480,7 @@ pub fn run_trial_write(root: &Path, opts: &TrialWriteOptions) -> Result<TrialRes
         }
         None => match nums.iter().max() {
             Some(n) => format!("t{n:02}"),
-            None => return Err(SessionError::Rejected(vec![format!("{} has no trial yet — start one with `elf trial new \"<title>\" --from <file>`", target.id)])),
+            None => return Err(SessionError::Rejected(vec![format!("{} has no trial yet; start one with `elf trial new \"<title>\" --from <file>`", target.id)])),
         },
     };
     let lang = LogLang::of(root);
@@ -505,7 +505,7 @@ pub fn run_trial_write(root: &Path, opts: &TrialWriteOptions) -> Result<TrialRes
         Some(1) => {
             if has_p2 {
                 return Err(SessionError::Rejected(vec![format!(
-                    "{trial_id} already has Phase 2 — Phase 1 is fixed after the run; a change that reflects results is a new trial"
+                    "{trial_id} already has Phase 2; Phase 1 is fixed after the run; a change that reflects results is a new trial"
                 )]));
             }
             required(&body, &PHASE1_REQUIRED, 1, lang, &mut problems);
@@ -513,7 +513,7 @@ pub fn run_trial_write(root: &Path, opts: &TrialWriteOptions) -> Result<TrialRes
                 let newer = newer_outputs(root, &target.id, s, 5);
                 if !newer.is_empty() {
                     problems.push(format!(
-                        "outputs of {} appeared after the last Phase 1 write ({}) — Phase 1 is not revised after seeing results; start a new trial for a change that reflects them",
+                        "outputs of {} appeared after the last Phase 1 write ({}); Phase 1 is not revised after seeing results; start a new trial for a change that reflects them",
                         target.id,
                         newer.join(", ")
                     ));
@@ -529,16 +529,16 @@ pub fn run_trial_write(root: &Path, opts: &TrialWriteOptions) -> Result<TrialRes
         }
         Some(2) => {
             if has_p2 {
-                // 덧붙이면 생길 순서 지적은 소음 — 원인 하나만 알림
+                // 덧붙이면 생길 순서 지적은 소음: 원인 하나만 알림
                 return Err(SessionError::Rejected(vec![format!(
-                    "{trial_id} already has Phase 2 — a rerun is a new trial (LogConvention §2 trial and error)"
+                    "{trial_id} already has Phase 2; a rerun is a new trial (LogConvention §2 trial and error)"
                 )]));
             }
             required(&body, &PHASE2_REQUIRED, 2, lang, &mut problems);
             let p1_keys = keys_of(&existing_text);
             for k in PHASE1_REQUIRED {
                 if !p1_keys.iter().any(|x| x == k) {
-                    problems.push(format!("{trial_id} has no '### {}' — write Phase 1 first", sections::name(k, lang)));
+                    problems.push(format!("{trial_id} has no '### {}'; write Phase 1 first", sections::name(k, lang)));
                 }
             }
             let full = format!("{title_line}\n\n{}\n\n{body}\n", existing_text.trim_matches('\n'));
@@ -560,7 +560,7 @@ pub fn run_trial_write(root: &Path, opts: &TrialWriteOptions) -> Result<TrialRes
                     missing.sort();
                     if !missing.is_empty() {
                         problems.push(format!(
-                            "figures created after Phase 1 are not embedded: {} — embed each in '### {}' with a Fig number and a one-line alt (or `<!-- noembed: name -->`)",
+                            "figures created after Phase 1 are not embedded: {}; embed each in '### {}' with a Fig number and a one-line alt (or `<!-- noembed: name -->`)",
                             missing.join(", "),
                             sections::name("관찰", lang)
                         ));
@@ -581,7 +581,7 @@ pub fn run_trial_write(root: &Path, opts: &TrialWriteOptions) -> Result<TrialRes
     out.extend(lines[end..].iter().map(|s| s.to_string()));
     let updated = out.join("\n");
     let mut warnings = finish(root, &target, h, &updated, &opts.date)?;
-    // Phase 2: 생성 파일 표 경로와 링크 검사(경고만, S054 · v3.7 S056 — 프로젝트 밖, 없음, 폴더 한 단계 차이)
+    // Phase 2: 생성 파일 표 경로와 링크 검사(경고만, S054 · v3.7 S056: 프로젝트 밖, 없음, 폴더 한 단계 차이)
     if phase == Some(2) {
         let dir = target.path.parent().unwrap_or(root);
         let only_this = trial_block(&updated, &trial_id);
@@ -662,7 +662,7 @@ mod tests {
         // handoff 키 = 무시하고 알림(v3.11 S066 t02). 헤더에 쓰지 않음
         assert_eq!((r.phase, r.writes, r.handoff_ignored), (1, 1, true));
         assert!(!log(root).contains("handoff"));
-        // Phase 1 수정(교체) — 횟수 증가, 내용 교체
+        // Phase 1 수정(교체): 횟수 증가, 내용 교체
         let r2 = write(root, &P1.replace("광자 1e8", "광자 1e9"), 11).unwrap();
         assert_eq!((r2.phase, r2.writes), (1, 2));
         let text = log(root);

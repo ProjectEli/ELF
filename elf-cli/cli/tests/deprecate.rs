@@ -1,4 +1,4 @@
-//! `elf deprecate` 통합(e2e) — 압축 보관(.elf/deprecated/<ID>.md.xz), 흔적, show, restore, list, 종료 코드.
+//! `elf deprecate` 통합(e2e): 압축 보관(.elf/deprecated/<ID>.md.xz), 흔적, show, restore, list, 종료 코드.
 //! 단위별 세부(trial, 절, 표시 블록, 전체, 계획 문서)는 src/deprecate.rs 단위 테스트.
 
 use elf_cli::init::{InitOptions, run_init};
@@ -68,7 +68,7 @@ fn e2e_exit_codes_and_usage() {
     assert_eq!(elf(&root, &["deprecate", "README.md"]).status.code(), Some(3));
     assert_eq!(elf(&root, &["deprecate", "purge", "S001-D01"]).status.code(), Some(2), "purge was merged into deprecate");
     let dry = elf(&root, &["deprecate", "S001", "--dry-run"]);
-    assert!(String::from_utf8_lossy(&dry.stdout).contains("dry-run — nothing written"));
+    assert!(String::from_utf8_lossy(&dry.stdout).contains("dry-run; nothing written"));
     assert!(!root.join(".elf/deprecated").exists());
 }
 

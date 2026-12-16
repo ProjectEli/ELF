@@ -1,5 +1,5 @@
 //! t02 통합: embed된 정본 manifest의 자기검증.
-//! 이 테스트가 곧 src 측 drift 게이트 — manifest 해시가 stale이면 cargo test가 실패한다.
+//! 이 테스트가 곧 src 측 drift 게이트: manifest 해시가 stale이면 cargo test가 실패한다.
 
 use elf_cli::{embed, hash, manifest};
 
@@ -33,13 +33,13 @@ fn manifest_hashes_match_embedded_templates() {
         let actual = hash::sha256_lf(file.contents());
         assert_eq!(
             actual, e.sha256,
-            "manifest sha256 stale for {} — 재산출 필요",
+            "manifest sha256 stale for {}: 재산출 필요",
             e.src
         );
     }
 }
 
-/// qa(experimental) manifest 자기검증 — sha256 stale + src 실존 (연구 게이트의 qa 짝)
+/// qa(experimental) manifest 자기검증: sha256 stale + src 실존 (연구 게이트의 qa 짝)
 #[test]
 fn qa_manifest_hashes_match_embedded_templates() {
     let m = manifest::embedded_qa();
@@ -52,7 +52,7 @@ fn qa_manifest_hashes_match_embedded_templates() {
         let actual = hash::sha256_lf(file.contents());
         assert_eq!(
             actual, e.sha256,
-            "qa manifest sha256 stale for {} — 재산출 필요",
+            "qa manifest sha256 stale for {}: 재산출 필요",
             e.src
         );
     }
@@ -93,7 +93,7 @@ fn every_embedded_template_is_in_manifest() {
 #[test]
 fn dests_and_srcs_are_unique() {
     let m = manifest::embedded();
-    // (dest, lang) 단위 유일성 — base(lang=None)와 그 en variant는 같은 dest를 의도적으로 공유 (P016)
+    // (dest, lang) 단위 유일성: base(lang=None)와 그 en variant는 같은 dest를 의도적으로 공유 (P016)
     let mut dests: Vec<_> = m.files.iter().map(|e| (&e.dest, &e.lang)).collect();
     let mut srcs: Vec<_> = m.files.iter().map(|e| &e.src).collect();
     dests.sort();
@@ -132,7 +132,7 @@ fn embedded_dirs_data_is_consistent() {
     let full = elf_cli::plan::plan_dirs(&m, "full").unwrap();
     assert!(full.iter().any(|d| d.path == "0_Meta"));
     assert!(full.iter().any(|d| d.path == "6_Exp/62_Empirical/Raw"));
-    // 루트 templates/는 더 이상 scaffold 대상 아님 — managed 스텁은 .elf/managed/templates/ (S024/B)
+    // 루트 templates/는 더 이상 scaffold 대상 아님: managed 스텁은 .elf/managed/templates/ (S024/B)
     assert!(!full.iter().any(|d| d.path == "templates"));
 }
 

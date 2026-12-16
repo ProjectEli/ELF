@@ -1,4 +1,4 @@
-//! 순수 planner — FS 무부작용. 입력(manifest, stamp, 현재 해시) → action 목록만 산출.
+//! 순수 planner: FS 무부작용. 입력(manifest, stamp, 현재 해시) → action 목록만 산출.
 //! 데이터-손실 위험 로직을 전부 여기에 모아 전수 테스트한다 (S007 t02, §4 행렬).
 //!
 //! 실행(FS 반영)은 init.rs(t03)/update.rs(t04)가 담당. 이 모듈은 std::fs를 import하지 않는다.
@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::manifest::{Manifest, Tier};
 
-/// `elf init` 계획: manifest 전 항목을 배치 (대상 디렉토리 신규 전제 — 존재 거부는 executor 책임).
+/// `elf init` 계획: manifest 전 항목을 배치 (대상 디렉토리 신규 전제: 존재 거부는 executor 책임).
 #[derive(Debug, PartialEq, Eq)]
 pub struct InitAction {
     pub src: String,
@@ -83,7 +83,7 @@ pub fn plan_dirs_from_modules(m: &Manifest, modules: &[&str]) -> Result<Vec<DirP
 /// dest(프로젝트 루트 상대) → 현재 파일의 sha256_lf. 항목 부재 또는 None = 파일 없음.
 pub type CurrentState = BTreeMap<String, Option<String>>;
 
-/// `elf update` 계획 — tier × 상태 행렬 (S007 §4).
+/// `elf update` 계획: tier × 상태 행렬 (S007 §4).
 #[derive(Debug, PartialEq, Eq)]
 pub enum UpdateAction {
     /// 이미 최신 (current == new 정본)
@@ -94,13 +94,13 @@ pub enum UpdateAction {
     CreateMissing { dest: String },
     /// managed 사용자 편집(current ∉ {stamp, new}) → 무경고 덮어쓰기 금지: 경고 + .elf-new (t04)
     Conflict { dest: String },
-    /// user tier(사용자 소유) — update 절대 미접근 (부재여도 미접근)
+    /// user tier(사용자 소유): update 절대 미접근 (부재여도 미접근)
     SkipUser { dest: String },
-    /// pointer tier — 존재하면 내용 무관 불변경(생성은 부재 시 CreateMissing 경로)
+    /// pointer tier: 존재하면 내용 무관 불변경(생성은 부재 시 CreateMissing 경로)
     KeepPointer { dest: String },
-    /// hybrid — 마커블록만 교체(마커 부재/블록 편집의 세부 분기는 t04가 내용 기반 처리)
+    /// hybrid: 마커블록만 교체(마커 부재/블록 편집의 세부 분기는 t04가 내용 기반 처리)
     MergeBlock { dest: String },
-    /// 구버전 stamp에만 있고 새 manifest에 없음 — 자동 삭제하지 않고 경고만
+    /// 구버전 stamp에만 있고 새 manifest에 없음: 자동 삭제하지 않고 경고만
     Obsolete { dest: String },
 }
 
@@ -149,11 +149,11 @@ pub fn plan_update(new_m: &Manifest, stamp: &Manifest, current: &CurrentState) -
     }
 
     // 새 manifest에서 사라진 항목: 삭제는 자동 수행하지 않음 (P009 §7 삭제/원자성).
-    // user tier는 제외 — 사용자 소유 콘텐츠라 "obsolete" 경고가 사용자 콘텐츠 삭제를 유도할 위험
+    // user tier는 제외: 사용자 소유 콘텐츠라 "obsolete" 경고가 사용자 콘텐츠 삭제를 유도할 위험
     // (ELF가 배포를 중단했을 뿐, 사용자가 할 일 없음). pointer도 동일(생성 후 사용자 소유 승계).
     let new_dests: BTreeSet<&str> = new_m.files.iter().map(|e| e.dest.as_str()).collect();
     for e in &stamp.files {
-        // CLAUDE.md = 3.6부터 배포하지 않지만 기존 파일은 그대로 둠(S054 D1 — qa에서는 managed였어도 지우지 않음)
+        // CLAUDE.md = 3.6부터 배포하지 않지만 기존 파일은 그대로 둠(S054 D1: qa에서는 managed였어도 지우지 않음)
         if e.tier != Tier::User && e.tier != Tier::Pointer && e.dest != "CLAUDE.md" && !new_dests.contains(e.dest.as_str()) {
             out.push(UpdateAction::Obsolete { dest: e.dest.clone() });
         }
@@ -305,7 +305,7 @@ mod tests {
     fn pointer_missing_creates_existing_kept_latest_nochange() {
         let new_m = manifest(vec![entry("templates/root/CLAUDE.md", "CLAUDE.md", Tier::Pointer, "ptr")]);
         let stamp = manifest(vec![entry("templates/root/CLAUDE.md", "CLAUDE.md", Tier::Pointer, "old-ptr")]);
-        // 부재 → 생성 (update에서도 — user tier와의 차이 핵심)
+        // 부재 → 생성 (update에서도: user tier와의 차이 핵심)
         assert_eq!(
             plan_update(&new_m, &stamp, &cur(&[])),
             vec![UpdateAction::CreateMissing { dest: "CLAUDE.md".into() }]
@@ -315,7 +315,7 @@ mod tests {
             plan_update(&new_m, &stamp, &cur(&[("CLAUDE.md", Some("ptr"))])),
             vec![UpdateAction::NoChange { dest: "CLAUDE.md".into() }]
         );
-        // 사용자 내용(수제 CLAUDE.md 포함) → 절대 불변경 — Conflict(.elf-new) 아님
+        // 사용자 내용(수제 CLAUDE.md 포함) → 절대 불변경: Conflict(.elf-new) 아님
         for c in [
             cur(&[("CLAUDE.md", Some("user-file"))]),
             cur(&[("CLAUDE.md", Some("old-ptr"))]), // 구버전 포인터라도 불변경(내용 무관)
@@ -329,7 +329,7 @@ mod tests {
 
     #[test]
     fn stamp_only_pointer_is_not_flagged_obsolete() {
-        // pointer = 생성 후 사용자 소유 승계 — 배포 중단 시 경고 대상 아님
+        // pointer = 생성 후 사용자 소유 승계: 배포 중단 시 경고 대상 아님
         let new_m = manifest(vec![]);
         let stamp = manifest(vec![entry("templates/root/CLAUDE.md", "CLAUDE.md", Tier::Pointer, "ptr")]);
         assert_eq!(plan_update(&new_m, &stamp, &cur(&[("CLAUDE.md", Some("ptr"))])), vec![]);
@@ -368,7 +368,7 @@ mod tests {
 
     #[test]
     fn stamp_only_user_file_is_not_flagged_obsolete() {
-        // user tier = 사용자 소유 — ELF가 배포를 멈춰도 사용자에게 경고할 일이 아님
+        // user tier = 사용자 소유: ELF가 배포를 멈춰도 사용자에게 경고할 일이 아님
         let new_m = manifest(vec![]);
         let stamp = manifest(vec![entry("templates/p.md", "0_Meta/ProjectRule.md", Tier::User, "old")]);
         assert_eq!(
@@ -442,7 +442,7 @@ mod tests {
         assert_eq!(paths, vec!["0_Meta", "2_Log", "5_SW"]);
     }
 
-    /// instance(=manifest 미등재) 파일은 planner 출력에 절대 등장하지 않음 — 미접근 보장
+    /// instance(=manifest 미등재) 파일은 planner 출력에 절대 등장하지 않음: 미접근 보장
     #[test]
     fn unmanaged_files_never_appear_in_plan() {
         let (new_m, stamp) = managed_pair();

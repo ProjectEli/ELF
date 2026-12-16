@@ -1,7 +1,7 @@
-//! 생성 파일 — `tools/earlier_files.py`가 git tag(v2.0~v2.3 generator 틀, v2.4.0 CLI manifest)에서 만듦. 손으로 고치지 않음.
+//! 생성 파일: `tools/earlier_files.py`가 git tag(v2.0~v2.3 generator 틀, v2.4.0 CLI manifest)에서 만듦. 손으로 고치지 않음.
 //! `.elf/` 없는 ELF 2.0~2.4.0 프로젝트의 ELF 파일이 당시 원본 그대로인지 판정하는 지문(v3.0.2, S046).
 
-/// 지문 — LF 정규화 바이트의 sha256. `Around` = 언어 한 줄만 바꿔 쓴 파일(EliRule)의 앞부분과 뒷부분(BOM 제외).
+/// 지문: LF 정규화 바이트의 sha256. `Around` = 언어 한 줄만 바꿔 쓴 파일(EliRule)의 앞부분과 뒷부분(BOM 제외).
 pub(crate) enum Print {
     Exact(&'static str),
     Around { head_len: usize, head: &'static str, tail_len: usize, tail: &'static str },

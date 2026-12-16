@@ -1,4 +1,4 @@
-//! 구조 이관(`elf update`, P022 §7, LogConvention §7) — 결정 파일 왕복, 전제(git), 폐기 기록 변환, 구버전 로그 번호 변경,
+//! 구조 이관(`elf update`, P022 §7, LogConvention §7): 결정 파일 왕복, 전제(git), 폐기 기록 변환, 구버전 로그 번호 변경,
 //! 로그만 있는 폴더.
 
 use elf_cli::header::{self, Status};
@@ -77,7 +77,7 @@ fn old_project(tmp: &Path) -> PathBuf {
 fn e2e_decision_file_roundtrip_then_apply() {
     let tmp = tempdir().unwrap();
     let root = old_project(tmp.path());
-    // 이관 전: 새 구조 전용 명령만 거부(2.27 명령은 동작 — tests/legacy.rs)
+    // 이관 전: 새 구조 전용 명령만 거부(2.27 명령은 동작: tests/legacy.rs)
     assert_eq!(elf(&root, &["log"]).0, 3);
     assert_eq!(elf(&root, &["trial", "write", "--from", "x.md"]).0, 3);
     // 1차: 경고(S002 불일치) → 결정 파일만, 나머지 무변경
@@ -92,7 +92,7 @@ fn e2e_decision_file_roundtrip_then_apply() {
     fs::write(root.join(".elf/runtime/migration.yaml"), dec.replace("status: ''", "status: 'complete'")).unwrap();
     let (code, out) = update_approved(&root);
     assert_eq!(code, 0, "{out}");
-    assert!(out.contains("logs: 3 moved") && out.contains("header field kept as a body line (`> 이관 전 헤더:`): 관련 — 3 log(s)"), "{out}");
+    assert!(out.contains("logs: 3 moved") && out.contains("header field kept as a body line (`> 이관 전 헤더:`): 관련: 3 log(s)"), "{out}");
     assert!(out.contains("code-span paths: 1 recomputed"), "{out}");
     assert!(!root.join(".elf/runtime/migration.yaml").exists());
     assert!(!root.join("2_Log/Archive").exists() && !root.join("2_Log/Wiki/Session_Registry.tsv").exists());

@@ -1,4 +1,4 @@
-//! t03: `elf gallery` — 64_Viz 스캔 → `_gallery.md` 생성, 부재 시 정상 종료.
+//! t03: `elf gallery`: 64_Viz 스캔 → `_gallery.md` 생성, 부재 시 정상 종료.
 
 use assert_cmd::Command;
 use elf_cli::gallery::run_gallery;
@@ -22,7 +22,7 @@ fn generates_gallery_grouped_by_session() {
     put(root, "S001", "sweep.png");
     put(root, "S001", "fit.svg");
     put(root, "S002", "map.jpg");
-    put(root, "S001", "notes.txt"); // 비이미지 — 무시
+    put(root, "S001", "notes.txt"); // 비이미지: 무시
 
     let r = run_gallery(root, NOW).unwrap();
     assert!(r.viz_present);

@@ -1,4 +1,4 @@
-//! 이전 형식(ELF 2.27 로그 구조) 호환 — v2.28.1 핫픽스(S044 t50, P023).
+//! 이전 형식(ELF 2.27 로그 구조) 호환: v2.28.1 핫픽스(S044 t50, P023).
 //!
 //! 전환 시점 = 저장소마다 `elf update`(이관). CLI를 2.28로 올려도 이관하지 않은 저장소는 2.27.4와 같이 기록됨:
 //! 로그 명령(session, trial new, deprecate, validate, check logs, autoread의 세션 목록)을 v2.27.4 코드를 동결한
@@ -34,7 +34,7 @@ pub fn active(root: &Path) -> bool {
         .is_some_and(|m| m.schema == crate::manifest::SCHEMA_V1)
 }
 
-/// autoread용 진행 중 세션 (id, Handoff) — v2.27.4 `active_session_handoffs` 그대로(2_Log 루트, 번호 내림차순).
+/// autoread용 진행 중 세션 (id, Handoff): v2.27.4 `active_session_handoffs` 그대로(2_Log 루트, 번호 내림차순).
 pub fn active_session_handoffs(root: &Path) -> Vec<(String, String)> {
     let dir = root.join("2_Log");
     let mut rows: Vec<(u32, String, String)> = Vec::new();

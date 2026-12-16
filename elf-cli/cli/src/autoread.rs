@@ -1,23 +1,23 @@
-//! `elf autoread` — 세션 시작(startup)과 컨텍스트 재구성(compact, resume, clear) 뒤 거버넌스 digest
+//! `elf autoread`: 세션 시작(startup)과 컨텍스트 재구성(compact, resume, clear) 뒤 거버넌스 digest
 //! 자동 주입 (S031; startup과 LogConvention §0 핵심 요약은 S044 t29).
 //!
-//! 문제(ELF_Proposal_ContextReanchor): compact 요약 = lossy 파생 digest — agent가 재구성 후
+//! 문제(ELF_Proposal_ContextReanchor): compact 요약 = lossy 파생 digest: agent가 재구성 후
 //! 정본(AGENTS 상시 의무, 활성 Handoff)에 재정렬하지 않고 요약 위에서 동작하는 drift 실증(S031 t03).
-//! 실패 축 분리(t04): 전달(내용이 컨텍스트에 있는가)과 발동(행동 개시점에서 실행하는가)은 별개 —
+//! 실패 축 분리(t04): 전달(내용이 컨텍스트에 있는가)과 발동(행동 개시점에서 실행하는가)은 별개:
 //! 본 기능은 "감지 = 하네스 훅 / 판정, 출력 = 본 바이너리"로 전달 방식을 확정한다(발동 강제는 비채택,
-//! t07: 차단은 목적[문서 재전달] 대비 과잉 — validate, close 게이트가 사후 검사 수단).
+//! t07: 차단은 목적[문서 재전달] 대비 과잉: validate, close 게이트가 사후 검사 수단).
 //!
-//! 체인(t07 확정): ① SessionStart(startup|compact|resume|clear) 훅 → 마커 기록(stdout 미사용 —
+//! 체인(t07 확정): ① SessionStart(startup|compact|resume|clear) 훅 → 마커 기록(stdout 미사용:
 //! Claude Code #15174[compact matcher stdout 미주입]와 무관한 부수효과 경로) ② 다음
 //! UserPromptSubmit 훅 → digest stdout 주입 + 마커 해제 ③ 프롬프트 미경유 갭(auto-compact 직후
 //! 연속 작업)은 모든 elf 명령의 출력 선두 배너(main 진입부)가 보조 주입 채널.
 //!
 //! 소유 모델: 로직 = 본 바이너리 / `.claude/settings.json` = 비추적 파생물(.gitignore가 `.claude/`
-//! 전체 ignore — clone 후 `elf update` 1회로 재생성) / 스위치 정본 = `.elf/config.json`(git 추적).
-//! **기본 켬**: config `autoread` 키 부재 = true (tsa[부재=false, opt-in]와 반대 극성 — 사용자 확정).
-//! disable = config false 기록 — 훅은 잔존하되 매 호출 config 게이트로 no-op(settings.json 왕복 회피).
+//! 전체 ignore: clone 후 `elf update` 1회로 재생성) / 스위치 정본 = `.elf/config.json`(git 추적).
+//! **기본 켬**: config `autoread` 키 부재 = true (tsa[부재=false, opt-in]와 반대 극성: 사용자 확정).
+//! disable = config false 기록: 훅은 잔존하되 매 호출 config 게이트로 no-op(settings.json 왕복 회피).
 //! 훅 경로는 전면 fail-open: 어떤 내부 오류도 세션을 막지 않는다(exit 0, 무출력).
-//! 마커 = `.elf/runtime/autoread/<session_id>` 파일 단위 — 멀티에이전트(동시 다터미널)에서
+//! 마커 = `.elf/runtime/autoread/<session_id>` 파일 단위: 멀티에이전트(동시 다터미널)에서
 //! 세션 간 교차 오발동 없음(S030 정합). TTL 24h gc.
 
 use std::fs;
@@ -26,32 +26,32 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-/// 마커 디렉토리 (git 비추적 — .gitignore managed 블록 `.elf/runtime/`).
+/// 마커 디렉토리 (git 비추적: .gitignore managed 블록 `.elf/runtime/`).
 pub const RUNTIME_DIR: &str = ".elf/runtime/autoread";
-/// settings.json 내 elf 소유 훅 판별 문자열 (tsa HOOK_MARKER 동형 — 이 문자열을 품은 항목만 교체).
+/// settings.json 내 elf 소유 훅 판별 문자열 (tsa HOOK_MARKER 동형: 이 문자열을 품은 항목만 교체).
 const HOOK_CMD_MARKER: &str = "elf autoread hook";
-/// 마커 유효 시간 — 초과분은 각 훅 호출 시 부수 gc (종료된 세션의 잔여 마커 정리).
+/// 마커 유효 시간: 초과분은 각 훅 호출 시 부수 gc (종료된 세션의 잔여 마커 정리).
 const MARKER_TTL_SECS: u64 = 24 * 3600;
-/// digest에 싣는 활성 세션 상한 (실측: Mastication 활성 27개 — 전수 주입은 토큰 과다. S031 t01)
+/// digest에 싣는 활성 세션 상한 (실측: Mastication 활성 27개: 전수 주입은 토큰 과다. S031 t01)
 const ACTIVE_LIMIT: usize = 5;
-/// Handoff 절단 길이(chars) — 이전 형식 저장소의 Handoff 목록에만 씀(실측: S200 Handoff 700자+. S031 t01)
+/// Handoff 절단 길이(chars): 이전 형식 저장소의 Handoff 목록에만 씀(실측: S200 Handoff 700자+. S031 t01)
 const HANDOFF_TRUNC: usize = 200;
 /// 진행 중 세션 표시의 절단 길이(chars): goal, 마지막 trial 제목, 마지막 해석 첫 줄(v3.11 S066 t02)
 const GOAL_TRUNC: usize = 120;
 const TITLE_TRUNC: usize = 80;
 const RESULT_TRUNC: usize = 160;
 /// digest 전체 상한(chars). Claude Code는 훅 출력(stdout, additionalContext)이 10,000자를 넘으면
-/// 파일로 저장하고 앞 2,000자만 전달함(hooks 문서 "Output limits") — 넘치는 부분은 오류 없이 빠지므로
+/// 파일로 저장하고 앞 2,000자만 전달함(hooks 문서 "Output limits"): 넘치는 부분은 오류 없이 빠지므로
 /// digest 전체를 이 아래로 유지(S044 t28). 넘칠 수 있는 것은 선언 fulltext뿐이라 fulltext만 줄임.
 pub const DIGEST_CAP: usize = 10_000;
 /// fulltext 예산 계산 때 마지막 지시와 안내 줄 몫으로 남기는 여유(chars).
 const TAIL_RESERVE: usize = 1_200;
-/// fulltext 1건을 싣는 최소 여유(chars) — 이보다 적으면 싣지 않고 안내만.
+/// fulltext 1건을 싣는 최소 여유(chars): 이보다 적으면 싣지 않고 안내만.
 const FULLTEXT_MIN_ROOM: usize = 300;
 /// LogConvention 정본 경로(루트 상대)와 §0 핵심 요약 절 표지(KO 정본 / EN 번역).
 const LOGCONV_REL: &str = ".elf/managed/LogConvention.md";
 const CORE_MARKERS: [&str; 2] = ["핵심 요약", "Core summary"];
-/// config 키: 재구성 후 digest에 전문 포함할 정본 경로 배열 (opt-in — 라우팅 지식은 프로젝트 소유).
+/// config 키: 재구성 후 digest에 전문 포함할 정본 경로 배열 (opt-in: 라우팅 지식은 프로젝트 소유).
 const FULLTEXT_KEY: &str = "autoread_fulltext";
 
 #[derive(Debug)]
@@ -91,9 +91,9 @@ impl AutoreadReport {
     }
 }
 
-// ── config (`.elf/config.json`) — tsa와 동형 패턴, 극성만 반대(부재 = on) ─────────
+// ── config (`.elf/config.json`): tsa와 동형 패턴, 극성만 반대(부재 = on) ─────────
 
-/// config `autoread` bool. **부재, 파싱 실패 = true (default-on)** — 끄기는 명시적 false만.
+/// config `autoread` bool. **부재, 파싱 실패 = true (default-on)**: 끄기는 명시적 false만.
 pub fn is_enabled(root: &Path) -> bool {
     fs::read_to_string(root.join(".elf").join("config.json"))
         .ok()
@@ -102,8 +102,8 @@ pub fn is_enabled(root: &Path) -> bool {
         .unwrap_or(true)
 }
 
-/// config `autoread_fulltext` — 재구성 후 전문 주입할 정본 경로 목록(루트 상대).
-/// 부재, 형식 불일치 = 빈 목록(주입 없음 — digest만). 스위치 bool과 별도 키:
+/// config `autoread_fulltext`: 재구성 후 전문 주입할 정본 경로 목록(루트 상대).
+/// 부재, 형식 불일치 = 빈 목록(주입 없음: digest만). 스위치 bool과 별도 키:
 /// enable/disable(`write_config_flag`)이 목록을 건드리지 않고, pre-fulltext 바이너리와도 호환.
 pub fn fulltext_list(root: &Path) -> Vec<String> {
     fs::read_to_string(root.join(".elf").join("config.json"))
@@ -118,8 +118,8 @@ pub fn fulltext_list(root: &Path) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// 선언 경로 안전 검사 — 루트 상대, 트리 내부만. 절대 경로, 루트 시작(`/`, `\`), 드라이브
-/// prefix(`C:` — 셋 다 join이 루트를 대체/이탈), `..` 성분 거부.
+/// 선언 경로 안전 검사: 루트 상대, 트리 내부만. 절대 경로, 루트 시작(`/`, `\`), 드라이브
+/// prefix(`C:`: 셋 다 join이 루트를 대체/이탈), `..` 성분 거부.
 pub(crate) fn fulltext_path_ok(rel: &str) -> bool {
     let p = Path::new(rel);
     !p.is_absolute()
@@ -152,32 +152,32 @@ fn write_config_flag(root: &Path, on: bool) -> Result<(), AutoreadError> {
     Ok(())
 }
 
-// ── Claude Code 어댑터 — `.claude/settings.json` hooks 병합 (비파괴) ───────────────
+// ── Claude Code 어댑터: `.claude/settings.json` hooks 병합 (비파괴) ───────────────
 //
-// 어댑터 테이블(t09): 1차 = Claude Code. Codex(`.codex/hooks.json` — Claude 스키마 명시 호환),
-// Gemini(`.gemini/settings.json` — PreCompress/BeforeAgent 매핑)는 실사용 확인 후 행 추가.
+// 어댑터 테이블(t09): 1차 = Claude Code. Codex(`.codex/hooks.json`: Claude 스키마 명시 호환),
+// Gemini(`.gemini/settings.json`: PreCompress/BeforeAgent 매핑)는 실사용 확인 후 행 추가.
 
-/// (이벤트명, matcher, 훅 command) — Claude Code hooks 스키마.
+/// (이벤트명, matcher, 훅 command): Claude Code hooks 스키마.
 fn claude_hook_rows() -> [(&'static str, Option<&'static str>, String); 2] {
     [
         // SessionStart 4-matcher 전부: compact, resume, clear = 컨텍스트 경계, startup = 새 세션.
-        // 새 세션도 LogConvention §0 핵심 요약과 진행 중 세션의 상태를 첫 프롬프트에 받음(S044 t29 —
+        // 새 세션도 LogConvention §0 핵심 요약과 진행 중 세션의 상태를 첫 프롬프트에 받음(S044 t29:
         // CLAUDE.md→@AGENTS.md 체인은 AGENTS만 싣고 LogConvention은 싣지 않음).
         ("SessionStart", Some("startup|compact|resume|clear"), format!("{HOOK_CMD_MARKER} session-start")),
         ("UserPromptSubmit", None, format!("{HOOK_CMD_MARKER} prompt")),
     ]
 }
 
-/// hooks 병합 — 기존 설정 보존: `hooks.<event>` 배열에서 elf 소유 항목(command에
+/// hooks 병합: 기존 설정 보존: `hooks.<event>` 배열에서 elf 소유 항목(command에
 /// `elf autoread hook` 포함)만 최신 정의로 교체, 없으면 추가. 그 외 항목, 키 불변(멱등).
-/// 반환 = 파일 변경 여부. 파싱 실패 = Refuse(사용자 파일 훼손 금지 — 침묵 금지, S029).
+/// 반환 = 파일 변경 여부. 파싱 실패 = Refuse(사용자 파일 훼손 금지: 침묵 금지, S029).
 pub fn install_hooks(root: &Path) -> Result<bool, AutoreadError> {
     let dir = root.join(".claude");
     let p = dir.join("settings.json");
     let mut v: serde_json::Value = match fs::read_to_string(&p) {
         Ok(text) => serde_json::from_str(&text).map_err(|e| {
             AutoreadError::Refuse(format!(
-                ".claude/settings.json malformed: {e} — fix it first (autoread hooks not installed)"
+                ".claude/settings.json malformed: {e}; fix it first (autoread hooks not installed)"
             ))
         })?,
         Err(_) => serde_json::json!({}),
@@ -227,7 +227,7 @@ pub fn install_hooks(root: &Path) -> Result<bool, AutoreadError> {
     Ok(true)
 }
 
-/// 항목 소유 판별 — 내부 hooks 배열의 command 중 하나라도 elf autoread 호출이면 elf 소유.
+/// 항목 소유 판별: 내부 hooks 배열의 command 중 하나라도 elf autoread 호출이면 elf 소유.
 fn is_ours(item: &serde_json::Value) -> bool {
     item.get("hooks")
         .and_then(|h| h.as_array())
@@ -241,7 +241,7 @@ fn is_ours(item: &serde_json::Value) -> bool {
         .unwrap_or(false)
 }
 
-/// 설치 상태 — (이벤트명, 설치 여부) 목록. status, doctor 공용.
+/// 설치 상태: (이벤트명, 설치 여부) 목록. status, doctor 공용.
 pub fn hook_states(root: &Path) -> Vec<(String, bool)> {
     let text = fs::read_to_string(root.join(".claude").join("settings.json")).unwrap_or_default();
     let v: serde_json::Value = serde_json::from_str(&text).unwrap_or(serde_json::json!({}));
@@ -259,7 +259,7 @@ pub fn hook_states(root: &Path) -> Vec<(String, bool)> {
         .collect()
 }
 
-/// 설치는 되어 있으나 정의가 최신과 다른 elf 소유 훅의 이벤트명 — `elf update`가 교체하면 사라짐.
+/// 설치는 되어 있으나 정의가 최신과 다른 elf 소유 훅의 이벤트명: `elf update`가 교체하면 사라짐.
 pub fn hooks_outdated(root: &Path) -> Vec<String> {
     let text = fs::read_to_string(root.join(".claude").join("settings.json")).unwrap_or_default();
     let v: serde_json::Value = serde_json::from_str(&text).unwrap_or(serde_json::json!({}));
@@ -280,12 +280,12 @@ pub fn hooks_outdated(root: &Path) -> Vec<String> {
 
 // ── enable / disable / status / manual ──────────────────────────────────────────
 
-/// `elf autoread enable` — 멱등: ① config `"autoread": true`(.elf에 기록 — 스위치 정본)
-/// ② Claude Code 훅 병합 ③ 안내. 프로젝트 단위(root 기준 — 프로젝트별 독립).
+/// `elf autoread enable`: 멱등: ① config `"autoread": true`(.elf에 기록: 스위치 정본)
+/// ② Claude Code 훅 병합 ③ 안내. 프로젝트 단위(root 기준: 프로젝트별 독립).
 pub fn run_enable(root: &Path) -> Result<AutoreadReport, AutoreadError> {
     let mut r = AutoreadReport::default();
     write_config_flag(root, true)?;
-    r.say("config: autoread = true (.elf/config.json — per-project switch)");
+    r.say("config: autoread = true (.elf/config.json; per-project switch)");
     match install_hooks(root) {
         Ok(true) => r.say("hooks: .claude/settings.json updated (SessionStart[startup|compact|resume|clear] + UserPromptSubmit)"),
         Ok(false) => r.say("hooks: already installed (no change)"),
@@ -296,13 +296,13 @@ pub fn run_enable(root: &Path) -> Result<AutoreadReport, AutoreadError> {
     Ok(r)
 }
 
-/// `elf autoread disable` — config false 기록. 훅은 잔존(매 호출 config 게이트로 no-op) —
+/// `elf autoread disable`: config false 기록. 훅은 잔존(매 호출 config 게이트로 no-op):
 /// settings.json 반복 편집 회피. 완전 제거가 필요하면 사용자가 해당 항목을 직접 삭제.
 pub fn run_disable(root: &Path) -> Result<AutoreadReport, AutoreadError> {
     let mut r = AutoreadReport::default();
     write_config_flag(root, false)?;
     r.say("config: autoread = false (.elf/config.json)");
-    r.say("hooks kept in .claude/settings.json but now no-op (config gate) — re-enable with `elf autoread enable`");
+    r.say("hooks kept in .claude/settings.json but now no-op (config gate); re-enable with `elf autoread enable`");
     let cleared = clear_markers(root);
     if cleared > 0 {
         r.say(format!("cleared {cleared} pending marker(s)"));
@@ -310,7 +310,7 @@ pub fn run_disable(root: &Path) -> Result<AutoreadReport, AutoreadError> {
     Ok(r)
 }
 
-/// `elf autoread status` — config, 훅, 대기 마커. 읽기전용.
+/// `elf autoread status`: config, 훅, 대기 마커. 읽기전용.
 pub fn run_status(root: &Path) -> Result<AutoreadReport, AutoreadError> {
     let mut r = AutoreadReport::default();
     let explicit = fs::read_to_string(root.join(".elf").join("config.json"))
@@ -319,20 +319,20 @@ pub fn run_status(root: &Path) -> Result<AutoreadReport, AutoreadError> {
         .and_then(|v| v.get("autoread").and_then(|b| b.as_bool()));
     let state = match explicit {
         Some(true) => "enabled (config: true)",
-        Some(false) => "disabled (config: false — `elf autoread enable` to turn on)",
-        None => "enabled (default-on — no config key; `elf autoread disable` to turn off)",
+        Some(false) => "disabled (config: false: `elf autoread enable` to turn on)",
+        None => "enabled (default-on; no config key; `elf autoread disable` to turn off)",
     };
     r.say(format!("autoread: {state}"));
     for (event, installed) in hook_states(root) {
         r.say(format!(
             "hook {event}: {}",
-            if installed { "installed" } else { "absent — run `elf update` or `elf autoread enable`" }
+            if installed { "installed" } else { "absent; run `elf update` or `elf autoread enable`" }
         ));
     }
     let declared = fulltext_list(root);
     if declared.is_empty() {
         r.say(format!(
-            "fulltext: none declared — add root-relative paths to `{FULLTEXT_KEY}` in .elf/config.json to inject canonical rules in full after a reconstruction"
+            "fulltext: none declared; add root-relative paths to `{FULLTEXT_KEY}` in .elf/config.json to inject canonical rules in full after a reconstruction"
         ));
     } else {
         for rel in &declared {
@@ -343,7 +343,7 @@ pub fn run_status(root: &Path) -> Result<AutoreadReport, AutoreadError> {
             } else {
                 "MISSING"
             };
-            r.say(format!("fulltext: {rel} — {state}"));
+            r.say(format!("fulltext: {rel}: {state}"));
         }
     }
     let pending = list_markers(root).len();
@@ -351,19 +351,19 @@ pub fn run_status(root: &Path) -> Result<AutoreadReport, AutoreadError> {
     Ok(r)
 }
 
-/// 현재 Claude Code 세션 ID — Bash, 훅 subprocess에 하네스가 설정(`CLAUDE_CODE_SESSION_ID`, 훅 JSON의
+/// 현재 Claude Code 세션 ID: Bash, 훅 subprocess에 하네스가 설정(`CLAUDE_CODE_SESSION_ID`, 훅 JSON의
 /// `session_id`와 같음). 없으면 None(사람이 연 터미널, 다른 하네스) → 세션 구분 없는 현행 동작.
 pub fn current_session_id() -> Option<String> {
     std::env::var("CLAUDE_CODE_SESSION_ID").ok().filter(|s| !s.trim().is_empty())
 }
 
-/// `elf autoread`(인수 없음) — digest 수동 출력 + 대기 마커 해제. digest가 이미 전달되었으므로
+/// `elf autoread`(인수 없음): digest 수동 출력 + 대기 마커 해제. digest가 이미 전달되었으므로
 /// 다음 프롬프트의 중복 주입과 배너 반복을 막음(구 `ack` 기능 흡수).
 pub fn run_manual(root: &Path) -> String {
     run_manual_for(root, current_session_id().as_deref())
 }
 
-/// 세션 ID가 있으면 그 세션의 마커만, 없으면 전체 해제 — 다른 세션의 대기 주입을 지우지 않음(S041 t11).
+/// 세션 ID가 있으면 그 세션의 마커만, 없으면 전체 해제: 다른 세션의 대기 주입을 지우지 않음(S041 t11).
 pub fn run_manual_for(root: &Path, session_id: Option<&str>) -> String {
     let mut out = build_digest_for(root, "manual", session_id.is_some());
     let n = match session_id {
@@ -435,7 +435,7 @@ fn clear_markers(root: &Path) -> usize {
     n
 }
 
-/// TTL 초과, 판독 불가 마커 정리 — 각 훅 호출 시 부수 실행(종료된 세션의 잔여 마커).
+/// TTL 초과, 판독 불가 마커 정리: 각 훅 호출 시 부수 실행(종료된 세션의 잔여 마커).
 fn gc_markers(root: &Path) {
     let now = now_secs();
     for p in list_markers(root) {
@@ -450,11 +450,11 @@ fn gc_markers(root: &Path) {
     }
 }
 
-// ── 훅 진입점 (fail-open — 훅 경로는 절대 세션을 막지 않는다) ────────────────────
+// ── 훅 진입점 (fail-open: 훅 경로는 절대 세션을 막지 않는다) ────────────────────
 
 /// `elf autoread hook <event>` 본체. stdin JSON(session_id, source…)을 받아
 /// session-start = 마커 기록(무출력) / prompt = 마커 있으면 digest 반환(stdout 주입)+해제.
-/// 모든 실패는 None(무출력, exit 0) — fail-open.
+/// 모든 실패는 None(무출력, exit 0): fail-open.
 pub fn run_hook(root: &Path, event: &str, stdin_json: &str) -> Option<String> {
     if !is_enabled(root) {
         return None;
@@ -481,20 +481,20 @@ pub fn run_hook(root: &Path, event: &str, stdin_json: &str) -> Option<String> {
     }
 }
 
-/// 배너 — 대기 마커가 있으면 1행 반환. main이 (autoread hook, quiet 경로 제외)
+/// 배너: 대기 마커가 있으면 1행 반환. main이 (autoread hook, quiet 경로 제외)
 /// 모든 명령 출력 선두에 부착: 프롬프트 미경유 경로(auto-compact 직후 연속 작업)의 보조 주입 채널.
 pub fn pending_banner(cwd: &Path) -> Option<String> {
     pending_banner_for(cwd, current_session_id().as_deref())
 }
 
-/// 세션 ID가 있으면 그 세션의 마커가 있을 때만, 없으면 마커가 하나라도 있을 때 — 다른 세션의 재구성으로
+/// 세션 ID가 있으면 그 세션의 마커가 있을 때만, 없으면 마커가 하나라도 있을 때: 다른 세션의 재구성으로
 /// 배너가 뜨지 않게 함(S041 t11).
 pub fn pending_banner_for(cwd: &Path, session_id: Option<&str>) -> Option<String> {
     let root = crate::update::find_project_root(cwd)?;
     if !is_enabled(&root) {
         return None;
     }
-    // 대기 마커의 source 목록 — 세션 ID가 있으면 그 세션 것만
+    // 대기 마커의 source 목록: 세션 ID가 있으면 그 세션 것만
     let sources: Vec<String> = match session_id {
         Some(sid) => read_marker(&root, sid).map(|m| vec![m.source]).unwrap_or_default(),
         None => list_markers(&root)
@@ -514,30 +514,30 @@ pub fn pending_banner_for(cwd: &Path, session_id: Option<&str>) -> Option<String
     // 재구성이 하나라도 있으면 재구성 문구(더 강한 경고), 전부 startup이면 시작 문구
     if sources.iter().all(|s| s == "startup") {
         Some(
-            "autoread: new session — run `elf autoread` for the core rules (LogConvention §0) and the state of the ongoing sessions before substantive work"
+            "autoread: new session; run `elf autoread` for the core rules (LogConvention §0) and the state of the ongoing sessions before substantive work"
                 .to_string(),
         )
     } else {
         Some(
-            "autoread: context was reconstructed — run `elf autoread` for the governance digest (re-read the state of the ongoing sessions before substantive work)"
+            "autoread: context was reconstructed; run `elf autoread` for the governance digest (re-read the state of the ongoing sessions before substantive work)"
                 .to_string(),
         )
     }
 }
 
-// ── digest (정본 실행 시점 추출 — 하드코딩 없음) ──────────────────────────────────
+// ── digest (정본 실행 시점 추출: 하드코딩 없음) ──────────────────────────────────
 
-/// 거버넌스 digest 조립 — 읽는 쪽이 Claude Code인지 모를 때(상시 의무 블록 항상 포함).
+/// 거버넌스 digest 조립: 읽는 쪽이 Claude Code인지 모를 때(상시 의무 블록 항상 포함).
 pub fn build_digest(root: &Path, source: &str) -> String {
     build_digest_for(root, source, false)
 }
 
 /// 거버넌스 digest 조립. 원천: 루트 `AGENTS.md` 상시 의무 절 + LogConvention §0 핵심 요약 +
 /// 진행 중 세션의 상태(2_Log 스캔, trial에서 읽음) + validate 카운트 + (선언 시) fulltext. 전체는 `DIGEST_CAP` 아래
-/// (Claude Code 훅 출력 상한) — 넘칠 수 있는 fulltext만 남은 예산 안에서 자르거나 뺌.
+/// (Claude Code 훅 출력 상한): 넘칠 수 있는 fulltext만 남은 예산 안에서 자르거나 뺌.
 /// `claude_code` = 읽는 쪽이 Claude Code(훅 경로, 세션 ID가 있는 수동 실행): Claude Code는 시작과 재구성
 /// 뒤 루트 CLAUDE.md를 다시 읽으므로, `@AGENTS.md` import가 유효하면 상시 의무 블록은 1줄 안내로 대신함
-/// (중복 제거 — S043). import가 없거나 import되지 않는 자리에만 있으면 블록 유지(유일한 전달 경로).
+/// (중복 제거: S043). import가 없거나 import되지 않는 자리에만 있으면 블록 유지(유일한 전달 경로).
 /// `source` = `startup`이면 세션 시작 문구, 그 밖(compact, resume, clear, manual 등)은 재구성 문구.
 pub fn build_digest_for(root: &Path, source: &str, claude_code: bool) -> String {
     let mut out = String::new();
@@ -547,23 +547,23 @@ pub fn build_digest_for(root: &Path, source: &str, claude_code: bool) -> String 
         );
     } else {
         out.push_str(&format!(
-            "[elf autoread] context was reconstructed ({source}) — the summary you were given is a lossy digest, not the canonical rules. Re-read the canonical rules before substantive work.\n"
+            "[elf autoread] context was reconstructed ({source}); the summary you were given is a lossy digest, not the canonical rules. Re-read the canonical rules before substantive work.\n"
         ));
     }
 
     let reloaded = claude_code
         && crate::doctor::claude_md_agents_import(root) == Some(crate::doctor::AgentsImport::Imported);
     if reloaded {
-        out.push_str("\n(AGENTS.md standing duties not repeated here — CLAUDE.md imports AGENTS.md, which Claude Code reloads after a reconstruction)\n");
+        out.push_str("\n(AGENTS.md standing duties not repeated here; CLAUDE.md imports AGENTS.md, which Claude Code reloads after a reconstruction)\n");
     } else if let Some(duties) = agents_duties(root) {
         out.push_str("\n--- AGENTS.md standing duties (canonical digest) ---\n");
         out.push_str(duties.trim_end());
         out.push('\n');
     } else {
-        out.push_str("(AGENTS.md standing-duties section not found — read AGENTS.md directly)\n");
+        out.push_str("(AGENTS.md standing-duties section not found; read AGENTS.md directly)\n");
     }
 
-    // LogConvention §0 핵심 요약 — AGENTS 상시 의무에 없는 매 trial 규칙(S044 t29). 로그 규약이 없는
+    // LogConvention §0 핵심 요약: AGENTS 상시 의무에 없는 매 trial 규칙(S044 t29). 로그 규약이 없는
     // 프로젝트 유형(qa)은 생략, 절이 없으면(사용자 편집 등) 원문을 읽으라는 1줄.
     match logconv_core(root) {
         CoreSummary::Found(core) => {
@@ -572,7 +572,7 @@ pub fn build_digest_for(root: &Path, source: &str, claude_code: bool) -> String 
             out.push('\n');
         }
         CoreSummary::Missing => out.push_str(&format!(
-            "\n(LogConvention §0 core summary not found — read {LOGCONV_REL} directly)\n"
+            "\n(LogConvention §0 core summary not found; read {LOGCONV_REL} directly)\n"
         )),
         CoreSummary::NoFile => {}
     }
@@ -584,11 +584,11 @@ pub fn build_digest_for(root: &Path, source: &str, claude_code: bool) -> String 
 ({})
 ", crate::legacy::NOTICE));
     }
-    // 갱신 권장(v3.0 S044 t60) — 에이전트가 사용자에게 제안하도록
+    // 갱신 권장(v3.0 S044 t60): 에이전트가 사용자에게 제안하도록
     if let Some(h) = crate::version::update_hint(root) {
         out.push_str(&format!("\n({h})\n"));
     }
-    // 진행 중 세션: 새 구조 = trial에서 읽은 상태(goal, 마지막 trial과 Phase, 마지막 해석 첫 줄 — v3.11 S066 t02),
+    // 진행 중 세션: 새 구조 = trial에서 읽은 상태(goal, 마지막 trial과 Phase, 마지막 해석 첫 줄: v3.11 S066 t02),
     // 이전 형식 = 헤더 Handoff 앞부분(2.27.4 방식 그대로)
     let sessions: Vec<String> = if legacy {
         crate::legacy::active_session_handoffs(root)
@@ -623,20 +623,20 @@ pub fn build_digest_for(root: &Path, source: &str, claude_code: bool) -> String 
             "\ncheck logs: {} issue(s), {} warning(s){}\n",
             issues,
             warnings,
-            if issues > 0 { " — run `elf check logs` and resolve" } else { "" }
+            if issues > 0 { "; run `elf check logs` and resolve" } else { "" }
         ));
     }
 
     // 전문(full-text) layer (S031 t16, ContextReanchor 개정판): 프로젝트가 config에 선언한
-    // 정본만 전문 주입 — 라우팅 지식은 프로젝트 소유, core는 전달만. 미선언 = digest만(현행).
+    // 정본만 전문 주입: 라우팅 지식은 프로젝트 소유, core는 전달만. 미선언 = digest만(현행).
     // 예산 = 상한 − 지금까지 − 마지막 지시 몫(S044 t28: 훅 출력 상한을 넘기면 오류 없이 빠짐).
     let budget = DIGEST_CAP.saturating_sub(out.chars().count() + TAIL_RESERVE);
     let injected_fulltext = append_fulltext(root, &mut out, budget);
 
-    // 말미 지시 — 명령형(실측 결과: soft "re-align"만으로는 전문 재독 미달).
+    // 말미 지시: 명령형(실측 결과: soft "re-align"만으로는 전문 재독 미달).
     if injected_fulltext {
         out.push_str(
-            "\nnext: the full text of the declared canonical rules is included above — apply them; do not act on the compact summary alone. Before your first substantive action, also read the goal and trial list of the session you are working in (`elf log show <ID>`, then `elf log show <ID> tNN` for the last trial); keep Phase discipline (LogConvention §5.1) and embed figures immediately (§2).\n",
+            "\nnext: the full text of the declared canonical rules is included above; apply them; do not act on the compact summary alone. Before your first substantive action, also read the goal and trial list of the session you are working in (`elf log show <ID>`, then `elf log show <ID> tNN` for the last trial); keep Phase discipline (LogConvention §5.1) and embed figures immediately (§2).\n",
         );
     } else {
         out.push_str(
@@ -647,9 +647,9 @@ pub fn build_digest_for(root: &Path, source: &str, claude_code: bool) -> String 
 }
 
 /// config `autoread_fulltext` 선언 정본의 전문 블록을 out에 부착. 반환 = 실제 전문을 1건이라도
-/// 실었는지. 선언 오류(트리 이탈 경로, 판독 불가)는 1행 표기 후 계속 — fail-open.
+/// 실었는지. 선언 오류(트리 이탈 경로, 판독 불가)는 1행 표기 후 계속: fail-open.
 /// `budget` = 이 함수가 out에 더할 수 있는 글자 수. 남은 여유가 적으면 자르고(안내 줄), 1건을 실을
-/// 여유도 없으면 남은 선언을 1줄로 알리고 멈춤 — digest 전체가 `DIGEST_CAP`를 넘지 않게 함.
+/// 여유도 없으면 남은 선언을 1줄로 알리고 멈춤: digest 전체가 `DIGEST_CAP`를 넘지 않게 함.
 fn append_fulltext(root: &Path, out: &mut String, budget: usize) -> bool {
     let declared = fulltext_list(root);
     let start = out.chars().count();
@@ -657,7 +657,7 @@ fn append_fulltext(root: &Path, out: &mut String, budget: usize) -> bool {
     for (i, rel) in declared.iter().enumerate() {
         let left = budget.saturating_sub(out.chars().count() - start);
         if !fulltext_path_ok(rel) {
-            out.push_str(&format!("\n(fulltext skipped — path escapes the project tree: {rel})\n"));
+            out.push_str(&format!("\n(fulltext skipped; path escapes the project tree: {rel})\n"));
             continue;
         }
         match fs::read_to_string(root.join(rel)) {
@@ -667,7 +667,7 @@ fn append_fulltext(root: &Path, out: &mut String, budget: usize) -> bool {
                 let room = left.saturating_sub(header.chars().count() + 200);
                 if room < FULLTEXT_MIN_ROOM {
                     out.push_str(&format!(
-                        "\n(fulltext not included: the autoread limit of {DIGEST_CAP} chars is reached — Read directly: {})\n",
+                        "\n(fulltext not included: the autoread limit of {DIGEST_CAP} chars is reached; Read directly: {})\n",
                         declared[i..].join(", ")
                     ));
                     break;
@@ -678,7 +678,7 @@ fn append_fulltext(root: &Path, out: &mut String, budget: usize) -> bool {
                     let cut: String = text.chars().take(room).collect();
                     out.push_str(cut.trim_end());
                     out.push_str(&format!(
-                        "\n…[truncated at {room} chars ({total} total) to stay under the autoread limit of {DIGEST_CAP} chars — Read the file directly for the remainder]\n"
+                        "\n…[truncated at {room} chars ({total} total) to stay under the autoread limit of {DIGEST_CAP} chars; Read the file directly for the remainder]\n"
                     ));
                 } else {
                     out.push_str(text.trim_end());
@@ -687,7 +687,7 @@ fn append_fulltext(root: &Path, out: &mut String, budget: usize) -> bool {
                 injected = true;
             }
             Err(_) => {
-                out.push_str(&format!("\n(fulltext declared but unreadable: {rel} — fix {FULLTEXT_KEY} in .elf/config.json)\n"));
+                out.push_str(&format!("\n(fulltext declared but unreadable: {rel}; fix {FULLTEXT_KEY} in .elf/config.json)\n"));
             }
         }
     }
@@ -717,7 +717,7 @@ fn h2_section(text: &str, is_target: impl Fn(&str) -> bool) -> Option<String> {
     if trimmed.is_empty() { None } else { Some(trimmed.to_string()) }
 }
 
-/// 루트 `AGENTS.md`의 상시 의무 절(`## 상시 의무`(KO) / `## Standing duties`(EN)) 추출 —
+/// 루트 `AGENTS.md`의 상시 의무 절(`## 상시 의무`(KO) / `## Standing duties`(EN)) 추출:
 /// 헤딩 라인 다음부터 다음 `## ` 전까지. 관리 파일이라 구조 안정(root, qa 각자 정본).
 fn agents_duties(root: &Path) -> Option<String> {
     let text = fs::read_to_string(root.join("AGENTS.md")).ok()?;
@@ -726,9 +726,9 @@ fn agents_duties(root: &Path) -> Option<String> {
 
 /// LogConvention §0 핵심 요약 추출 결과.
 pub(crate) enum CoreSummary {
-    /// 로그 규약 파일 없음(qa 등 로그를 쓰지 않는 유형) — digest에서 생략.
+    /// 로그 규약 파일 없음(qa 등 로그를 쓰지 않는 유형): digest에서 생략.
     NoFile,
-    /// 파일은 있으나 §0 절 없음(사용자 편집, 구버전) — 원문을 읽으라는 1줄.
+    /// 파일은 있으나 §0 절 없음(사용자 편집, 구버전): 원문을 읽으라는 1줄.
     Missing,
     Found(String),
 }
@@ -753,7 +753,7 @@ fn cut(s: &str, n: usize) -> String {
     if s.chars().count() <= n { s.to_string() } else { format!("{}…", s.chars().take(n).collect::<String>()) }
 }
 
-/// 진행 중 세션의 상태(세션당 최대 3줄) — `2_Log/S/`, `2_Log/G/`의 YAML 헤더 status `ongoing`. G 먼저(거버넌스 작업이
+/// 진행 중 세션의 상태(세션당 최대 3줄): `2_Log/S/`, `2_Log/G/`의 YAML 헤더 status `ongoing`. G 먼저(거버넌스 작업이
 /// 규칙에 영향), 이어서 번호 내림차순. 헤더 handoff 대신 도구가 trial에서 읽음(v3.11 S066 t02):
 /// goal / trial 수, Phase 2 없는 trial, 마지막 trial과 Phase / 마지막으로 Phase 2를 쓴 trial의 해석 첫 줄.
 fn active_session_states(root: &Path) -> Vec<String> {
@@ -800,7 +800,7 @@ mod tests {
             assert!(m.contains(s));
         }
         assert_eq!(rows[1].0, "UserPromptSubmit");
-        assert!(rows[1].1.is_none()); // 전체 매칭 — matcher 생략
+        assert!(rows[1].1.is_none()); // 전체 매칭: matcher 생략
     }
 
     #[test]

@@ -1,4 +1,4 @@
-//! 세션 수명주기 통합 — 구조 개편(P022): `2_Log/S/`, `2_Log/G/`, YAML 헤더, `--goal`, `close --from`, Registry.md.
+//! 세션 수명주기 통합: 구조 개편(P022): `2_Log/S/`, `2_Log/G/`, YAML 헤더, `--goal`, `close --from`, Registry.md.
 
 use elf_cli::header::{self, Status};
 use elf_cli::init::{InitOptions, run_init};

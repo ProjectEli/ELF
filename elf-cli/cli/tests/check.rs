@@ -1,4 +1,4 @@
-//! check: `elf check [setup|files|logs]` — 진단 통합(구 doctor, status, validate는 숨김 별칭).
+//! check: `elf check [setup|files|logs]`: 진단 통합(구 doctor, status, validate는 숨김 별칭).
 //! 검증: 범위별 요약과 상세, 적용 불가 범위 처리(`.elf/` 없는 폴더), 종료 코드(문제 4),
 //! 별칭의 기존 출력과 종료 코드 유지.
 
@@ -129,10 +129,10 @@ fn files_conflict_is_issue_and_status_alias_unchanged() {
 fn files_warns_when_agents_import_is_inside_backticks() {
     let tmp = tempdir().unwrap();
     let root = new_project(tmp.path());
-    // 3.6(S054): CLAUDE.md를 만들지 않음 — AGENTS.md만으로 정상
+    // 3.6(S054): CLAUDE.md를 만들지 않음: AGENTS.md만으로 정상
     assert!(!root.join("CLAUDE.md").exists());
     let (_, out, _) = elf(&root, &["check", "files"]);
-    assert!(out.contains("AGENTS.md is the entry file — Claude Code reads it directly"), "{out}");
+    assert!(out.contains("AGENTS.md is the entry file; Claude Code reads it directly"), "{out}");
     // 백틱 안 import = Claude Code가 import하지 않음 → warn (S043)
     fs::write(root.join("CLAUDE.md"), "> 규칙 정본은 `@AGENTS.md`\n").unwrap();
     let (_, out, _) = elf(&root, &["check", "files"]);
@@ -151,7 +151,7 @@ fn files_warns_when_agents_import_is_inside_backticks() {
 
 #[test]
 fn leftover_registry_tsv_is_earlier_layout_issue() {
-    // P022: TSV는 폐지 — 남아 있으면(형식이 깨졌어도) 이전 형식 1건 issue, 이관은 `elf update`
+    // P022: TSV는 폐지: 남아 있으면(형식이 깨졌어도) 이전 형식 1건 issue, 이관은 `elf update`
     let tmp = tempdir().unwrap();
     let root = new_project(tmp.path());
     fs::write(root.join(REG), "Session\tDate\tTitle\tStatus\tKey Finding\tArchive Path\nS001\tbad\n").unwrap();
@@ -209,7 +209,7 @@ fn check_version_shows_pin_line_and_generation() {
     let (code, out, _) = elf(&root, &["check", "version"]);
     assert_eq!(code, 0, "{out}");
     assert!(out.contains(&format!("CLI: elf {cli} (line {line}, structure generation 2)")), "{out}");
-    assert!(out.contains(&format!("pin: {cli} → line {line} (structure generation 2) — changed only by `elf update`")), "{out}");
+    assert!(out.contains(&format!("pin: {cli} → line {line} (structure generation 2); changed only by `elf update`")), "{out}");
     // 2.28.x로 고정된 프로젝트 = 3.0 줄
     let mp = root.join(".elf/manifest.json");
     let m = fs::read_to_string(&mp).unwrap();

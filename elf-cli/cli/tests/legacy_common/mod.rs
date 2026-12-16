@@ -1,4 +1,4 @@
-//! 이전 형식(ELF 2.27) 저장소 fixture — 2.28 init 뒤 2.27.4 init 결과로 되돌림(로그 구조, TSV, S001, manifest schema 1).
+//! 이전 형식(ELF 2.27) 저장소 fixture: 2.28 init 뒤 2.27.4 init 결과로 되돌림(로그 구조, TSV, S001, manifest schema 1).
 
 use elf_cli::init::{InitError, InitOptions, run_init};
 use std::fs;

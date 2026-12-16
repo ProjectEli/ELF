@@ -1,4 +1,4 @@
-//! 컴파일타임 embed — SSOT = elf-cli/ (templates/, manifest.json, VERSION).
+//! 컴파일타임 embed: SSOT = elf-cli/ (templates/, manifest.json, VERSION).
 //! 경로 전제: 이 crate는 elf-cli/cli/ 에 위치 (S007 §0 레이아웃).
 
 use include_dir::{include_dir, Dir};
@@ -6,10 +6,10 @@ use include_dir::{include_dir, Dir};
 /// elf-cli/templates/ 전체 (배포 정본). 파일 추가/삭제 시 코드 수정 불요.
 pub static TEMPLATES: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/../templates");
 
-/// elf-cli/manifest.json (배포 명세: src/dest/tier/sha256) — manifest.rs가 파싱
+/// elf-cli/manifest.json (배포 명세: src/dest/tier/sha256): manifest.rs가 파싱
 pub static MANIFEST_JSON: &str = include_str!("../../manifest.json");
 
-/// elf-cli/manifest.qa.json — QA preset 배포 명세 (manifest.rs::embedded_qa가 파싱)
+/// elf-cli/manifest.qa.json: QA preset 배포 명세 (manifest.rs::embedded_qa가 파싱)
 pub static MANIFEST_QA_JSON: &str = include_str!("../../manifest.qa.json");
 
 /// elf-cli/VERSION 원문 (개행 포함 가능)
@@ -32,7 +32,7 @@ mod tests {
         assert_eq!(v, v.trim());
     }
 
-    /// VERSION(ELF 표기) ↔ Cargo.toml(semver) 정합 — Versioning_Policy 매핑 게이트.
+    /// VERSION(ELF 표기) ↔ Cargo.toml(semver) 정합: Versioning_Policy 매핑 게이트.
     /// vX.Y → X.Y.0 / vX.Y.Z → X.Y.Z / -suffix 보존 (예: v2.4-dev → 2.4.0-dev).
     /// 릴리즈 Step 1(-dev drop) 누락을 로컬, CI cargo test에서 즉시 적발 (S008 사고 환류).
     #[test]
@@ -54,7 +54,7 @@ mod tests {
         assert_eq!(
             mapped,
             env!("CARGO_PKG_VERSION"),
-            "elf-cli/VERSION({}) ↔ Cargo.toml 버전 불일치 — 릴리즈 Step 1 누락 또는 매핑 위반",
+            "elf-cli/VERSION({}) ↔ Cargo.toml 버전 불일치: 릴리즈 Step 1 누락 또는 매핑 위반",
             version()
         );
     }

@@ -1,6 +1,6 @@
 //! t06 stage 3: `elf self update` 인터페이스 계약(구 이름 `self-update`, `selfupdate`, `update --self`는 숨김 별칭).
 //! 파일명에 update를 안 쓰는 이유 = Windows UAC installer detection (tests/t04.rs 참조).
-//! 네트워크 비의존: 보관소(`ELF_HOME`)와 발행 원본(`ELF_RELEASES`)을 빈 tempdir로 — 발행 목록을 읽을 수 없을 때
+//! 네트워크 비의존: 보관소(`ELF_HOME`)와 발행 원본(`ELF_RELEASES`)을 빈 tempdir로: 발행 목록을 읽을 수 없을 때
 //! graceful 에러 + 인스톨러 안내만 검증(v3.9 S059: self update는 receipt 대신 보관소로 갱신). 갱신 동작 자체는
 //! tests/dispatch.rs의 로컬 발행 원본 시험.
 
@@ -10,7 +10,7 @@ use tempfile::tempdir;
 fn cmd_without_receipt(tmp: &std::path::Path) -> Command {
     let mut c = Command::cargo_bin("elf").unwrap();
     c.env("ELF_DISPATCH", "off");
-    // receipt 탐색 경로, 보관소, 발행 원본을 빈 tempdir로 — 실제 ~/.elf와 네트워크를 쓰지 않음
+    // receipt 탐색 경로, 보관소, 발행 원본을 빈 tempdir로: 실제 ~/.elf와 네트워크를 쓰지 않음
     let rel = tmp.join("rel");
     std::fs::create_dir_all(&rel).unwrap();
     c.env("LOCALAPPDATA", tmp)
@@ -82,7 +82,7 @@ fn update_self_conflicts_with_force_and_dry_run() {
         .code(2);
 }
 
-/// `elf self`만 실행 = 하위 명령 필요(usage) — 실수로 실행 파일 갱신이 일어나지 않음
+/// `elf self`만 실행 = 하위 명령 필요(usage): 실수로 실행 파일 갱신이 일어나지 않음
 #[test]
 fn bare_self_requires_subcommand() {
     Command::cargo_bin("elf").unwrap().env("ELF_DISPATCH", "off").arg("self").assert().failure().code(2);

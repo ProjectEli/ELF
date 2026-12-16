@@ -1,4 +1,4 @@
-//! qa preset 번들 검사(v3.8 S057): `preset: qa` 프로젝트에서 `elf check logs`가 번들을 검사(모두 경고) —
+//! qa preset 번들 검사(v3.8 S057): `preset: qa` 프로젝트에서 `elf check logs`가 번들을 검사(모두 경고):
 //! frontmatter, category와 폴더, status와 위치, 이름(카테고리 README가 있으면 생략), 같은 날짜 글자 중복,
 //! 관련 문서와 대체 문서 경로. archive로 옮겨진 번들을 가리키는 경로는 직접 실행한 check가 고침(`fix_links`).
 

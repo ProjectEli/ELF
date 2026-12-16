@@ -35,7 +35,7 @@ pub enum Move {
     Same,
     Up,
     Down,
-    /// 두 세대 이상 건너뜀 — 다음 세대 첫 줄
+    /// 두 세대 이상 건너뜀: 다음 세대 첫 줄
     Skip(Line),
 }
 
@@ -54,7 +54,7 @@ pub fn classify(from: Line, to: Line) -> Move {
     Move::Up
 }
 
-/// `--to` 값(`3.0`, `v2.27`, `3.0.1` — 줄만 씀) → 줄.
+/// `--to` 값(`3.0`, `v2.27`, `3.0.1`: 줄만 씀) → 줄.
 pub fn parse_target(to: &str) -> Option<Line> {
     pin::parse(to).map(|v| v.line())
 }
@@ -135,7 +135,7 @@ fn summary(p: &Pin, to: Line, plan: &[String], code: &str, git: bool) -> Vec<Str
     ];
     out.extend(plan.iter().take(PLAN_SHOW).map(|l| format!("    {l}")));
     if plan.len() > PLAN_SHOW {
-        out.push(format!("    … {} more line(s) — `elf update --dry-run`", plan.len() - PLAN_SHOW));
+        out.push(format!("    … {} more line(s): `elf update --dry-run`", plan.len() - PLAN_SHOW));
     }
     out.push(format!(
         "  other PCs on this repository: after pull, elf 3.0 or newer runs the project with elf {to}.x (downloaded automatically); elf 2.28.1 or older needs `elf self update` first"
@@ -198,19 +198,19 @@ pub fn gate_update(root: &Path, log_only: bool, to: Option<&str>, approve: Optio
             return Gate::Stop(
                 3,
                 vec![format!(
-                    "refuse: the project is on line {}, newer than this elf ({launcher}) — update this elf with `elf self update`; moving a project to a lower line is refused (undo an update with git)",
+                    "refuse: the project is on line {}, newer than this elf ({launcher}); update this elf with `elf self update`; moving a project to a lower line is refused (undo an update with git)",
                     p.line
                 )],
             );
         }
         Move::Down => {
-            return Gate::Stop(3, vec![format!("refuse: --to {target} is lower than the project's line {} — moving down is refused; undo an update with git", p.line)]);
+            return Gate::Stop(3, vec![format!("refuse: --to {target} is lower than the project's line {}; moving down is refused; undo an update with git", p.line)]);
         }
         Move::Skip(next) => {
             return Gate::Stop(
                 3,
                 vec![format!(
-                    "refuse: line {} → {target} crosses more than one structure generation — update one generation at a time, first `elf update --to {next}` (review and commit each migration)",
+                    "refuse: line {} → {target} crosses more than one structure generation; update one generation at a time, first `elf update --to {next}` (review and commit each migration)",
                     p.line
                 )],
             );
@@ -227,7 +227,7 @@ pub fn gate_update(root: &Path, log_only: bool, to: Option<&str>, approve: Optio
                 let args: Vec<OsString> = std::env::args_os().skip(1).collect();
                 Gate::Dispatch { exe, args: forward_args(&args, v.major), line: target, version: v.to_string() }
             }
-            Err(e) => Gate::Stop(1, vec![format!("error: cannot obtain elf {target}.x for this update ({e}) — connect and retry, or `elf self install {target}`")]),
+            Err(e) => Gate::Stop(1, vec![format!("error: cannot obtain elf {target}.x for this update ({e}); connect and retry, or `elf self install {target}`")]),
         };
     }
     if classify(p.line, target) == Move::Same {
@@ -239,7 +239,7 @@ pub fn gate_update(root: &Path, log_only: bool, to: Option<&str>, approve: Optio
             p.line
         )]);
     }
-    // 이관 전제와 결정(경고면 결정 파일만 쓰고 멈춤) — 결정이 끝난 계획에만 동의를 받음
+    // 이관 전제와 결정(경고면 결정 파일만 쓰고 멈춤): 결정이 끝난 계획에만 동의를 받음
     if migrate::needed(root) {
         let today = chrono::Local::now().format("%Y-%m-%d").to_string();
         match migrate::check_ready(root, &today) {
@@ -257,7 +257,7 @@ pub fn gate_update(root: &Path, log_only: bool, to: Option<&str>, approve: Optio
     match approve {
         Some(a) if a.trim().eq_ignore_ascii_case(&code) => Gate::Proceed(vec![format!("approved update (code {code}): line {} → {target}", p.line)]),
         Some(a) => {
-            let mut out = vec![format!("refuse: approval code {a} does not match the current plan (something changed since the summary) — review the new summary")];
+            let mut out = vec![format!("refuse: approval code {a} does not match the current plan (something changed since the summary); review the new summary")];
             out.extend(lines);
             Gate::Stop(3, out)
         }
@@ -265,7 +265,7 @@ pub fn gate_update(root: &Path, log_only: bool, to: Option<&str>, approve: Optio
             if ask_terminal(&lines) {
                 Gate::Proceed(vec![format!("approved in the terminal: line {} → {target}", p.line)])
             } else {
-                Gate::Stop(3, vec!["not applied — nothing written".into()])
+                Gate::Stop(3, vec!["not applied; nothing written".into()])
             }
         }
         None => Gate::Stop(3, lines),

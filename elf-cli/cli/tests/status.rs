@@ -48,7 +48,7 @@ fn clean_project_has_no_findings_and_is_readonly() {
     assert_eq!(fs::read(root.join(".elf/manifest.json")).unwrap(), before);
 }
 
-// ── preset 계보 (S026 — qa 프로젝트를 연구 기준으로 오진하던 버그의 회귀 게이트) ──
+// ── preset 계보 (S026: qa 프로젝트를 연구 기준으로 오진하던 버그의 회귀 게이트) ──
 
 fn new_qa_project(tmp: &Path, name: &str) -> PathBuf {
     run_init(

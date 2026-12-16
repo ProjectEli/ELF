@@ -51,7 +51,7 @@ fn p2(files_rows: &str, observation: &str) -> String {
     )
 }
 
-/// 문서를 Archive로 옮긴 뒤 남은 `../` 링크 — 첫 실행에 고치고(fixed 줄), 두 번째 실행은 고칠 것이 없음.
+/// 문서를 Archive로 옮긴 뒤 남은 `../` 링크: 첫 실행에 고치고(fixed 줄), 두 번째 실행은 고칠 것이 없음.
 #[test]
 fn moved_document_links_are_fixed_once() {
     let tmp = tempdir().unwrap();
@@ -107,7 +107,7 @@ fn fix_links_false_only_reports() {
     assert!(setup.contains("link fix: off"), "{setup}");
 }
 
-/// 위와 아래 모두 찾아지면(판단 불가) 고치지 않음, 루트 밖으로 나가는 수정도 하지 않음 — 깨진 링크로 경고.
+/// 위와 아래 모두 찾아지면(판단 불가) 고치지 않음, 루트 밖으로 나가는 수정도 하지 않음: 깨진 링크로 경고.
 #[test]
 fn ambiguous_or_outside_fixes_are_not_made() {
     let tmp = tempdir().unwrap();

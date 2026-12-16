@@ -1,7 +1,7 @@
 //! 판별 폴더와 실행기(v3.9, S059): 모든 판 = `~/.elf/versions/vX.Y.Z/elf[.exe]`, 기본 판 = `~/.elf/current`(한 줄),
 //! PATH의 `~/.elf/bin/elf[.exe]` = 실행기(판을 골라 그 판 폴더의 실행 파일로 넘김, 작업은 하지 않음).
 //!
-//! - 갱신(`elf self update`) = 새 판을 보관소에 받고 `current`만 바꿈 — 실행 중인 다른 프로젝트의 판 파일과 실행기를
+//! - 갱신(`elf self update`) = 새 판을 보관소에 받고 `current`만 바꿈: 실행 중인 다른 프로젝트의 판 파일과 실행기를
 //!   건드리지 않음. 실행기는 규약 번호(`PROTOCOL`)가 바뀐 판에서만 미리 받은 파일로 이름 바꾸기 두 번에 교체.
 //! - 첫 실행(이관): 실행기 위치에서 돌 때 `current`가 없으면 자기 자신을 보관소에 넣고 `current`를 씀.
 //! - 정리(`self update`, `self install` 때만): ① 줄마다 최신 patch만 ② 다른 줄은 `current` 줄과 최근 `KEEP_DAYS`일에
@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use crate::pin::{self, Ver};
 use crate::store;
 
-/// 실행기 규약 번호 — 실행기의 판 고르기 규칙이 바뀌면 올림(같으면 갱신 때 실행기를 바꾸지 않음).
+/// 실행기 규약 번호: 실행기의 판 고르기 규칙이 바뀌면 올림(같으면 갱신 때 실행기를 바꾸지 않음).
 pub const PROTOCOL: u32 = 1;
 /// 실행기 규약 번호를 묻는 숨김 인수(이전 판은 모름 = 0).
 pub const PROTOCOL_ARG: &str = "--launcher-protocol";
@@ -77,7 +77,7 @@ pub fn current_or(me: &Ver) -> Ver {
 }
 
 /// 첫 실행(이관): 실행기 위치에서 돌고 `current`가 없으면 자기 자신을 보관소에 넣고 `current`를 씀. 실패는 조용히 넘김
-/// (다음 실행에서 다시 시도 — 명령 실행을 막지 않음). 남은 `.previous` 실행기도 지움.
+/// (다음 실행에서 다시 시도: 명령 실행을 막지 않음). 남은 `.previous` 실행기도 지움.
 pub fn bootstrap(me: &Ver) {
     if !running_as_launcher() {
         return;
@@ -160,7 +160,7 @@ pub fn plan_cleanup(
     out
 }
 
-/// 정리 실행 — 지운 판과 이유, 지울 수 없어 건너뛴 판(실행 중 등). 다음 정리 때 다시 시도. `keep` = 방금 직접 설치한 판.
+/// 정리 실행: 지운 판과 이유, 지울 수 없어 건너뛴 판(실행 중 등). 다음 정리 때 다시 시도. `keep` = 방금 직접 설치한 판.
 pub fn cleanup(current: &Ver, keep: Option<&Ver>) -> (Vec<String>, Vec<String>) {
     let installed: Vec<(Ver, Option<chrono::NaiveDate>)> =
         store::installed().into_iter().map(|(v, _)| { let u = last_used(&v); (v, u) }).collect();
@@ -170,7 +170,7 @@ pub fn cleanup(current: &Ver, keep: Option<&Ver>) -> (Vec<String>, Vec<String>) 
     for (v, why) in plan_cleanup(&installed, current, keep, today) {
         match store::uninstall(&v) {
             Ok(()) => removed.push(format!("removed {v} ({why})")),
-            Err(e) => skipped.push(format!("kept {v} for now — {e}; retried at the next cleanup")),
+            Err(e) => skipped.push(format!("kept {v} for now: {e}; retried at the next cleanup")),
         }
     }
     (removed, skipped)

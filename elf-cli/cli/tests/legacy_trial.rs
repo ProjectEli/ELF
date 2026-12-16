@@ -1,4 +1,4 @@
-//! [이식] ELF v2.27.4 `tests/trial.rs` — 이전 형식(2.27) 저장소에서 2.28.1이 2.27.4와 같이 동작하는지(동결 모듈, 명령 분기).
+//! [이식] ELF v2.27.4 `tests/trial.rs`: 이전 형식(2.27) 저장소에서 2.28.1이 2.27.4와 같이 동작하는지(동결 모듈, 명령 분기).
 //! fixture = `legacy_common::legacy_init`(2.27.4 init 결과). init, update 기능 테스트는 새 구조 테스트가 담당해 뺌.
 
 mod legacy_common;
@@ -38,7 +38,7 @@ fn topts(title: Option<&str>, session: Option<&str>) -> TrialNewOptions {
 
 // ── trial new ───────────────────────────────────────────────────
 
-/// trial new 출력의 embed 리마인더 — 행동 시점 주입(trial 시작 = figure 작성 이전 보장, S027)
+/// trial new 출력의 embed 리마인더: 행동 시점 주입(trial 시작 = figure 작성 이전 보장, S027)
 #[test]
 fn trial_new_stdout_carries_embed_reminder() {
     let tmp = tempdir().unwrap();
@@ -93,7 +93,7 @@ fn trial_new_from_file_appends_body_and_replaces_handoff() {
 #[test]
 fn trial_new_appends_canonical_stub_at_end() {
     let tmp = tempdir().unwrap();
-    let root = new_project(tmp.path()); // init = S001 활성 로그(헤더만 — v2.22 t01 stub 제거)
+    let root = new_project(tmp.path()); // init = S001 활성 로그(헤더만: v2.22 t01 stub 제거)
 
     let before = fs::read_to_string(root.join("2_Log/S001_log.md")).unwrap();
     assert!(!before.contains("## t"), "fresh log carries no trial stub");
@@ -174,7 +174,7 @@ fn close_warns_on_pending_handoff_nonblocking() {
         .replace("> **Handoff**: -", "> **Handoff**: 설계 확정; 미완료 = 문서 반영; 참조 t01");
     fs::write(&p, c).unwrap();
 
-    // close (v2.20: 후보 절 게이트 없음 — force는 호환용 no-op; 경고는 비차단으로 함께 반환)
+    // close (v2.20: 후보 절 게이트 없음: force는 호환용 no-op; 경고는 비차단으로 함께 반환)
     let r = run_session_close(&root, &CloseOptions { id: None, force: true }).unwrap();
     assert_eq!(r.id, "S001");
     assert!(

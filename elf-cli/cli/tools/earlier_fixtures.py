@@ -1,6 +1,6 @@
-"""`tests/fixtures/earlier/<버전>.tar.xz` 생성 — 실제 2.x 릴리즈로 만든 프로젝트(시험 자료, v3.0.2 S046).
+"""`tests/fixtures/earlier/<버전>.tar.xz` 생성: 실제 2.x 릴리즈로 만든 프로젝트(시험 자료, v3.0.2 S046).
 
-- generator 시대(v2.0, v2.1, v2.3): 그 tag의 `0_Meta/ELF_generator.ps1`을 입력과 함께 실행(v2.0은 pwsh — Windows PowerShell 5.1은
+- generator 시대(v2.0, v2.1, v2.3): 그 tag의 `0_Meta/ELF_generator.ps1`을 입력과 함께 실행(v2.0은 pwsh: Windows PowerShell 5.1은
   BOM 없는 UTF-8 스크립트를 한글 코드페이지로 읽어 파싱 실패).
 - CLI 시대(v2.4.0, v2.4.5, v2.14.0, v2.20.0, v2.27.4): GitHub 릴리즈 실행 파일로 `init proj`와 `session new`(있으면).
 - 덧붙임: v2.0, v2.3 = 보관 폴더(`9_Archive`)의 닫은 세션과 TSV 행, v2.3 = 사용자가 고친 EliRule과 `.gitignore`,

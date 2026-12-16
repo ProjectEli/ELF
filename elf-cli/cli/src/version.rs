@@ -1,6 +1,6 @@
-//! 버전 판정 — CLI와 프로젝트 manifest(`.elf/manifest.json`) 비교 (P022 §8, S044 t41).
+//! 버전 판정: CLI와 프로젝트 manifest(`.elf/manifest.json`) 비교 (P022 §8, S044 t41).
 //! `elf check version`이 보여 주고, 쓰기 명령(session, trial, deprecate, update)이 시작할 때 같은 판정을 씀.
-//! 줄(MAJOR.MINOR, `pin::line_of` — 2.28.x = 3.0 줄)만 비교(patch 차이 허용, v3.0 S044 t56).
+//! 줄(MAJOR.MINOR, `pin::line_of`: 2.28.x = 3.0 줄)만 비교(patch 차이 허용, v3.0 S044 t56).
 //! 프로젝트가 높거나 manifest schema가 높으면 쓰기 거부, 읽기는 경고 후 실행.
 
 use std::fs;
@@ -14,9 +14,9 @@ pub enum Verdict {
     NoProject,
     /// manifest를 읽을 수 없음, 형식 오류, 버전 표기 해석 불가
     Unreadable(String),
-    /// 이전 형식(schema 1) — 기록 버전 = `.elf/version`(있으면). `elf update`로 이관
+    /// 이전 형식(schema 1): 기록 버전 = `.elf/version`(있으면). `elf update`로 이관
     Earlier(Option<String>),
-    /// `.elf/` 없는 2.0~2.4.0 프로젝트(규칙이 `0_Meta/`) — `elf update`가 `.elf/`를 만들고 이관(v3.0.2)
+    /// `.elf/` 없는 2.0~2.4.0 프로젝트(규칙이 `0_Meta/`): `elf update`가 `.elf/`를 만들고 이관(v3.0.2)
     EarlierLayout,
     /// MAJOR.MINOR 같음(프로젝트 기록 버전)
     Same(String),
@@ -71,40 +71,40 @@ pub fn verdict(cwd: &Path) -> Verdict {
     }
 }
 
-/// 판정 한 줄과 수준 — ('o' ok | 'w' warn | 'i' issue | 'n' info, 내용).
+/// 판정 한 줄과 수준: ('o' ok | 'w' warn | 'i' issue | 'n' info, 내용).
 pub fn verdict_line(v: &Verdict, cli: &str) -> (char, String) {
     match v {
-        Verdict::NoProject => ('n', "not inside an ELF project — CLI only".into()),
-        Verdict::Unreadable(e) => ('i', format!("project manifest unreadable ({e}) — run `elf update`, or restore .elf/manifest.json from git")),
+        Verdict::NoProject => ('n', "not inside an ELF project; CLI only".into()),
+        Verdict::Unreadable(e) => ('i', format!("project manifest unreadable ({e}); run `elf update`, or restore .elf/manifest.json from git")),
         Verdict::Earlier(old) => (
             'w',
             format!(
-                "project manifest is the earlier format (schema 1{}) — `elf update` is recommended: it prints a summary and an approval code and migrates only after the user approves (`elf update --dry-run` to preview; LogConvention §7)",
+                "project manifest is the earlier format (schema 1{}): `elf update` is recommended: it prints a summary and an approval code and migrates only after the user approves (`elf update --dry-run` to preview; LogConvention §7)",
                 old.as_deref().map(|o| format!(", ELF {o}")).unwrap_or_default()
             ),
         ),
         Verdict::EarlierLayout => (
             'w',
-            "ELF 2.0–2.4.0 project without .elf/ (rules in 0_Meta/) — `elf update` is recommended: it prints a summary and an approval code, then creates .elf/ and migrates only after the user approves (`elf update --dry-run` to preview)".into(),
+            "ELF 2.0–2.4.0 project without .elf/ (rules in 0_Meta/): `elf update` is recommended: it prints a summary and an approval code, then creates .elf/ and migrates only after the user approves (`elf update --dry-run` to preview)".into(),
         ),
         Verdict::Same(p) => {
             let line = pin::parse(p).map(|v| v.line().to_string()).unwrap_or_default();
             let note = if major_minor(p) == Some((2, 28)) { " (2.28.x is the 3.0 line)" } else { "" };
-            ('o', format!("project {p}, CLI {cli} — same line {line}{note}"))
+            ('o', format!("project {p}, CLI {cli}; same line {line}{note}"))
         }
         Verdict::Older(p) => (
             'w',
             format!(
-                "project {p} is older than CLI {cli} — `elf update` is recommended: it prints a summary and an approval code and applies only after the user approves"
+                "project {p} is older than CLI {cli}: `elf update` is recommended: it prints a summary and an approval code and applies only after the user approves"
             ),
         ),
         Verdict::Newer(p) => (
             'i',
-            format!("project {p} is newer than CLI {cli} — run `elf self update` (commands that write refuse until then)"),
+            format!("project {p} is newer than CLI {cli}; run `elf self update` (commands that write refuse until then)"),
         ),
         Verdict::NewerSchema(s) => (
             'i',
-            format!("project manifest schema {s} is newer than CLI {cli} — run `elf self update` (commands that write refuse until then)"),
+            format!("project manifest schema {s} is newer than CLI {cli}; run `elf self update` (commands that write refuse until then)"),
         ),
     }
 }
@@ -125,14 +125,14 @@ pub fn update_hint(root: &Path) -> Option<String> {
     ))
 }
 
-/// 실행 위임이 프로젝트 줄의 실행 파일을 구하지 못함(v3.0 S044 t59) — 이 프로세스의 쓰기 명령 거부 이유.
+/// 실행 위임이 프로젝트 줄의 실행 파일을 구하지 못함(v3.0 S044 t59): 이 프로세스의 쓰기 명령 거부 이유.
 static UNAVAILABLE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
 pub fn set_unavailable(msg: String) {
     let _ = UNAVAILABLE.set(msg);
 }
 
-/// 쓰기 명령 관문 — 프로젝트 줄의 실행 파일을 구하지 못했거나 프로젝트가 더 높으면 거부 문구, 그 밖은 통과
+/// 쓰기 명령 관문: 프로젝트 줄의 실행 파일을 구하지 못했거나 프로젝트가 더 높으면 거부 문구, 그 밖은 통과
 /// (이전 형식은 각 명령이 따로 안내).
 pub fn gate_write(cwd: &Path) -> Result<(), String> {
     if let Some(m) = UNAVAILABLE.get() {
@@ -206,7 +206,7 @@ mod tests {
     fn update_hint_only_for_an_older_line() {
         let me = embed::version();
         assert_eq!(update_hint(project(&v2(me), None).path()), None);
-        // 2.28.x = 3.0 줄 — v3.0.0과 같은 판정(CLI가 3.0 줄이면 없음, 더 높으면 3.0 줄 갱신 권장)
+        // 2.28.x = 3.0 줄: v3.0.0과 같은 판정(CLI가 3.0 줄이면 없음, 더 높으면 3.0 줄 갱신 권장)
         assert_eq!(update_hint(project(&v2("v2.28.1"), None).path()), update_hint(project(&v2("v3.0.0"), None).path()), "2.28.x is the 3.0 line");
         assert_eq!(update_hint(project(&v2("v99.0.0"), None).path()), None);
         let h = update_hint(project(r#"{ "schema": "elf-manifest/1", "files": [] }"#, None).path()).unwrap();

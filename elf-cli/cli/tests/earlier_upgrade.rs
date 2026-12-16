@@ -1,4 +1,4 @@
-//! 어느 2.x에서든 3.x로 — 실제 릴리즈로 만든 프로젝트(시험 자료 `tests/fixtures/earlier/<버전>.tar.xz`,
+//! 어느 2.x에서든 3.x로: 실제 릴리즈로 만든 프로젝트(시험 자료 `tests/fixtures/earlier/<버전>.tar.xz`,
 //! `tools/earlier_fixtures.py`)를 `elf update`(요약과 확인 코드 → 승인)로 올림(v3.0.2, S046).
 //! 시대: generator(v2.0 로그 `5_Exp/53_Analysis/Logs/`, v2.1 `7_Log/`, v2.3 `2_Log/1_Wiki`, `9_Archive`),
 //! `.elf/` 없는 v2.4.0(init이 도중에 멈춤), 2.15 이전 배치(v2.4.5, v2.14.0), 안 쓰는 ELF 파일(v2.20.0), 2.27 마지막(v2.27.4).
@@ -132,7 +132,7 @@ fn assert_upgraded(tag: &str, u: &Upgraded) {
     assert!(v.contains(&format!("same line {}", cli_line())), "{tag}: {v}");
 }
 
-/// 이 CLI의 줄(MAJOR.MINOR) — 올라가는 목표 줄.
+/// 이 CLI의 줄(MAJOR.MINOR): 올라가는 목표 줄.
 fn cli_line() -> String {
     elf_cli::pin::parse(elf_cli::embed::version()).unwrap().line().to_string()
 }

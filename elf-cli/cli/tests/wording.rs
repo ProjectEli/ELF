@@ -1,4 +1,4 @@
-//! 표현 검사(v3.11 S067 t01) — 영어 관용구의 직역(on the spot, in place)이 ELF 문서와 CLI 소스에 다시 들어오지 않게 함.
+//! 표현 검사(v3.11 S067 t01): 영어 관용구의 직역(on the spot, in place)이 ELF 문서와 CLI 소스에 다시 들어오지 않게 함.
 //! 대상 = 관리 템플릿 md, 공개 한국어 문서(`docs/*.ko.md`, `README.ko.md`, `elf-cli/CLI.ko.md`), CLI 소스(`src/legacy/`
 //! 동결 사본 제외). 허용 = 규칙 줄(LLMcliche §6, AGENTS 소통 요약)만. 뜻을 가려 검사할 수 없어 문자열 일치로 봄.
 

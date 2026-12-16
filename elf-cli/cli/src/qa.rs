@@ -1,6 +1,6 @@
 //! qa preset 번들 검사(v3.8 S057): `.elf/config.json` `preset: qa` 프로젝트에서 `elf check logs`가 번들을 검사.
 //!
-//! 판단 없이 계산되는 것만 봄 — frontmatter 키와 값, category와 폴더, status와 위치(카테고리 루트 = active,
+//! 판단 없이 계산되는 것만 봄: frontmatter 키와 값, category와 폴더, status와 위치(카테고리 루트 = active,
 //! `archive/` = archive 또는 deprecated), 파일 이름(카테고리 README가 있으면 그 카테고리는 생략), 같은 날짜 글자 중복,
 //! `> 관련 문서:`/`> 대체 문서:` 줄의 경로. 결과는 모두 경고. 번들 아닌 것: 카테고리 README, `_`로 시작하는 폴더,
 //! `archive/` 말고 그 밖의 하위 폴더(참고 자료). 자동 수정(직접 실행한 check, `fix_links`) = archive로 옮겨진(또는
@@ -104,7 +104,7 @@ fn is_date(v: &str) -> bool {
     base && (b.len() == 16 || (b.len() == 19 && b[16] == b':' && digits(17..19)))
 }
 
-/// `YYYYMMDD<L>_<Subject>.md` — 같은 날짜 글자 키(`YYYYMMDDL`)를 돌려줌.
+/// `YYYYMMDD<L>_<Subject>.md`: 같은 날짜 글자 키(`YYYYMMDDL`)를 돌려줌.
 fn standard_name(name: &str) -> Option<String> {
     let b = name.as_bytes();
     let ok = b.len() > 13
@@ -220,7 +220,7 @@ pub fn run_check(root: &Path, fix: bool) -> Vec<String> {
                 None => {}
             }
             match frontmatter(&text) {
-                None => warn(&mut lines, format!("{}: no frontmatter — start the bundle with the `---` block (AGENTS.md §3)", b.rel)),
+                None => warn(&mut lines, format!("{}: no frontmatter; start the bundle with the `---` block (AGENTS.md §3)", b.rel)),
                 Some(fm) => {
                     let get = |k: &str| fm.iter().find(|(x, _)| x == k).map(|(_, v)| v.as_str());
                     let missing: Vec<&str> =
@@ -248,18 +248,18 @@ pub fn run_check(root: &Path, fix: bool) -> Vec<String> {
                             warn(&mut lines, format!("{}: status `{s}` is not active, archive or deprecated", b.rel));
                         } else if b.archived && s == "active" {
                             warn(&mut lines, format!(
-                                "{}: status active, but the bundle is in archive/ — the folder decides: set status archive (or deprecated)",
+                                "{}: status active, but the bundle is in archive/; the folder decides: set status archive (or deprecated)",
                                 b.rel
                             ));
                         } else if !b.archived && s != "active" {
                             warn(&mut lines, format!(
-                                "{}: status {s}, but the bundle is at the category root — move it to archive/ or set status active",
+                                "{}: status {s}, but the bundle is at the category root; move it to archive/ or set status active",
                                 b.rel
                             ));
                         }
                     }
                     if get("thread").is_some_and(str::is_empty) {
-                        warn(&mut lines, format!("{}: thread is empty — omit the line for a standalone bundle", b.rel));
+                        warn(&mut lines, format!("{}: thread is empty; omit the line for a standalone bundle", b.rel));
                     }
                 }
             }
@@ -289,7 +289,7 @@ pub fn run_check(root: &Path, fix: bool) -> Vec<String> {
                     }
                 } else {
                     warn(&mut lines, format!(
-                        "{}: {} path(s) point to bundles moved to or from archive/ (e.g. `{}` → `{}`) — `elf check logs` fixes them",
+                        "{}: {} path(s) point to bundles moved to or from archive/ (e.g. `{}` → `{}`): `elf check logs` fixes them",
                         b.rel,
                         fixes.len(),
                         f.old,
@@ -338,7 +338,7 @@ pub fn run_check(root: &Path, fix: bool) -> Vec<String> {
                 }
             } else {
                 warn(&mut lines, format!(
-                    "{rel}: {} broken link(s) are one folder level off (e.g. `{}` → `{}`) — `elf check logs` fixes them",
+                    "{rel}: {} broken link(s) are one folder level off (e.g. `{}` → `{}`): `elf check logs` fixes them",
                     ls.fixes.len(),
                     f.old,
                     f.new
@@ -351,7 +351,7 @@ pub fn run_check(root: &Path, fix: bool) -> Vec<String> {
     }
     if fixed.0 > 0 {
         lines.push(format!(
-            "fixed: {} path(s) in {} file(s) — to only report them, set \"{}\": false in .elf/config.json",
+            "fixed: {} path(s) in {} file(s); to only report them, set \"{}\": false in .elf/config.json",
             fixed.0,
             fixed.1,
             links::CONFIG_KEY

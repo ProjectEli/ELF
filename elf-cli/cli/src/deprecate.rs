@@ -1,4 +1,4 @@
-//! `elf deprecate` — 폐기(S038, S039; 1단계 압축 보관 S044 t21~t23, P022 §6).
+//! `elf deprecate`: 폐기(S038, S039; 1단계 압축 보관 S044 t21~t23, P022 §6).
 //!
 //! 폐기 = 원문을 작업 트리의 문서에서 지우고 `.elf/deprecated/<ID>.md.xz`(xz, git 추적)에 보관, 원래 자리에는
 //! 중립 흔적(표기 줄). 에이전트가 폐기한 내용을 읽지 않게 하는 것이 목적(읽는 순간 판단이 영향을 받음).
@@ -22,11 +22,11 @@ const MARK_BEGIN: &str = "<!-- deprecate:begin -->";
 const MARK_END: &str = "<!-- deprecate:end -->";
 /// 흔적 표기 줄: `> **Deprecated**: ID · 날짜 · 단위 · 사유: … · 대체: …`
 pub const MARKER_PREFIX: &str = "> **Deprecated**: ";
-/// 보관 파일이 없는 흔적(이관 전 purge) — 표기 줄 끝에 붙음, 짝 검사에서 제외. 한국어, 영어(v3.4).
+/// 보관 파일이 없는 흔적(이관 전 purge): 표기 줄 끝에 붙음, 짝 검사에서 제외. 한국어, 영어(v3.4).
 pub const PURGED_TAG: &str = " · 복원 불가";
 pub const PURGED_TAG_EN: &str = " · not restorable";
 
-/// 폐기 표기 낱말(프로젝트 언어, v3.4 S050 t02 — 영어 프로젝트는 한국어 없이). 읽을 때는 두 언어 모두 인정.
+/// 폐기 표기 낱말(프로젝트 언어, v3.4 S050 t02: 영어 프로젝트는 한국어 없이). 읽을 때는 두 언어 모두 인정.
 pub(crate) struct Words {
     /// 표기 줄 `· 사유: …`
     pub reason: &'static str,
@@ -67,7 +67,7 @@ pub(crate) fn words(lang: LogLang) -> &'static Words {
 
 #[derive(Debug)]
 pub enum DeprecateError {
-    /// 거부 — 파일 무변경 (exit 3)
+    /// 거부: 파일 무변경 (exit 3)
     Refuse(String),
     /// 대상, ID 없음 (exit 1)
     NotFound(String),
@@ -147,7 +147,7 @@ fn read_store(root: &Path, id: &str) -> Res<(Vec<(String, String)>, String)> {
     let mut bytes = Vec::new();
     fs::File::open(&p).map_err(|_| DeprecateError::NotFound(format!("{id} (no {})", store_rel(id))))?.read_to_end(&mut bytes)?;
     let text = decompress(&bytes)?;
-    // 메타 블록 다음의 원문은 앞뒤 공백까지 그대로 — split_block을 쓰지 않고 직접 자름
+    // 메타 블록 다음의 원문은 앞뒤 공백까지 그대로: split_block을 쓰지 않고 직접 자름
     let rest = text.strip_prefix("---\n").ok_or_else(|| DeprecateError::Refuse(format!("{} has no metadata block", store_rel(id))))?;
     let end = rest.find("\n---\n").ok_or_else(|| DeprecateError::Refuse(format!("{} metadata block not closed", store_rel(id))))?;
     let (meta, body) = (&rest[..end], &rest[end + 5..]);
@@ -245,7 +245,7 @@ fn check_scope(rel: &str) -> Res<()> {
     let in_plan = rel.starts_with(&format!("{PLAN_BASE}/")) && !rel[PLAN_BASE.len() + 1..].contains("Wiki/");
     if !is_session_log(rel) && !in_plan {
         return refuse(format!(
-            "out of scope: {rel} — elf deprecate handles session logs (2_Log/S/, 2_Log/G/) and planning docs (1_Concept/12_Planning/)"
+            "out of scope: {rel}; elf deprecate handles session logs (2_Log/S/, 2_Log/G/) and planning docs (1_Concept/12_Planning/)"
         ));
     }
     Ok(())
@@ -281,7 +281,7 @@ fn trial_heading_id(line: &str) -> Option<String> {
     Some(format!("t{digits}"))
 }
 
-/// trial 범위 — (헤딩 줄, 끝[배타]). 끝 빈 줄과 구분선(`---`) 제외.
+/// trial 범위: (헤딩 줄, 끝[배타]). 끝 빈 줄과 구분선(`---`) 제외.
 fn trial_bounds(lines: &[&str], tid: &str) -> Res<(usize, usize)> {
     let mask = fence_mask(lines);
     let h = lines
@@ -305,11 +305,11 @@ fn trial_bounds(lines: &[&str], tid: &str) -> Res<(usize, usize)> {
     Ok((h, e))
 }
 
-/// 절 범위 — (절 헤딩 줄, 끝[배타]). 끝 빈 줄 제외.
+/// 절 범위: (절 헤딩 줄, 끝[배타]). 끝 빈 줄 제외.
 fn section_bounds(lines: &[&str], tid: &str, key: &str) -> Res<(usize, usize)> {
     let (h, e) = trial_bounds(lines, tid)?;
     let mask = fence_mask(lines);
-    // 절 이름은 한국어 키나 영어 이름(P017) — 헤딩도 두 표기를 같은 키로 읽음
+    // 절 이름은 한국어 키나 영어 이름(P017): 헤딩도 두 표기를 같은 키로 읽음
     let want = match sections::key_of(key) {
         Some(k) => k,
         None => key,
@@ -370,13 +370,13 @@ fn guard_block(lines: &[&str], a: usize, b: usize) -> Res<()> {
     let mask = fence_mask(lines);
     for i in a..b {
         if !mask[i] && trial_heading_id(lines[i]).is_some() {
-            return refuse(format!("block contains a trial heading ({}) — use --trial", clean(lines[i])));
+            return refuse(format!("block contains a trial heading ({}); use --trial", clean(lines[i])));
         }
         if !mask[i] && clean(lines[i]).starts_with("# ") {
             return refuse("block contains the document title line");
         }
         if !mask[i] && clean(lines[i]).starts_with(MARKER_PREFIX) {
-            return refuse("block contains a deprecation marker line — restore that block first");
+            return refuse("block contains a deprecation marker line; restore that block first");
         }
     }
     Ok(())
@@ -413,7 +413,7 @@ fn strip_marks(text: &str) -> String {
         .join("\n")
 }
 
-/// 조작 전후 trial 구조 검사 — 조작 후에만 나타나는 항목(거부 근거).
+/// 조작 전후 trial 구조 검사: 조작 후에만 나타나는 항목(거부 근거).
 fn new_structure_findings(before: &str, after: &str, lang: LogLang) -> Vec<String> {
     let mut old = validate::trial_structure_findings(before, lang);
     let mut out = Vec::new();
@@ -429,7 +429,7 @@ fn new_structure_findings(before: &str, after: &str, lang: LogLang) -> Vec<Strin
 
 // ── ID, 표기 줄 ───────────────────────────────────────────────────
 
-/// `<문서 ID>-D<NN>` — 문서의 표기 줄과 보관 파일에 쓰인 최대 번호 + 1(재사용 없음).
+/// `<문서 ID>-D<NN>`: 문서의 표기 줄과 보관 파일에 쓰인 최대 번호 + 1(재사용 없음).
 fn next_id(root: &Path, doc: &str, text: &str) -> String {
     let prefix = format!("{doc}-D");
     let mut max = 0u32;
@@ -502,7 +502,7 @@ fn walk_docs(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// `doc`(+ 선택적 `tid`)에 대한 언급이 줄에 있는지 — `S012 t03`, `S012, t03`, `S012_t03` 등.
+/// `doc`(+ 선택적 `tid`)에 대한 언급이 줄에 있는지: `S012 t03`, `S012, t03`, `S012_t03` 등.
 fn mentions(line: &str, doc: &str, tid: Option<&str>) -> bool {
     for (idx, _) in line.match_indices(doc) {
         let before_ok = idx == 0 || !line[..idx].chars().next_back().is_some_and(|c| c.is_alphanumeric());
@@ -586,7 +586,7 @@ fn review_items(root: &Path, rel: &str, after_text: &str, doc: &str, tid: Option
 
 pub fn run_deprecate(root: &Path, o: &DeprecateOptions) -> Res<Report> {
     if let Err(crate::session::SessionError::Legacy(m)) = crate::session::refuse_legacy(root) {
-        return refuse(format!("this project still has the earlier log layout ({}) — run `elf update` to migrate first", m.join(", ")));
+        return refuse(format!("this project still has the earlier log layout ({}); run `elf update` to migrate first", m.join(", ")));
     }
     let rel = resolve_doc(root, &o.target)?;
     check_scope(&rel)?;
@@ -684,7 +684,7 @@ fn push_review(rep: &mut Report, items: Vec<String>) {
     let n = items.len();
     rep.lines.extend(items);
     if n > 0 {
-        rep.lines.push(format!("review: {n} item(s) — not modified by elf; resolve each with the user or confirm no change is needed"));
+        rep.lines.push(format!("review: {n} item(s); not modified by elf; resolve each with the user or confirm no change is needed"));
     }
 }
 
@@ -742,7 +742,7 @@ fn deprecate_block(root: &Path, rel: &str, text: &str, o: &DeprecateOptions) -> 
         let found = new_structure_findings(&strip_marks(text), &new_text, LogLang::of(root));
         if !found.is_empty() {
             return refuse(format!(
-                "the change would introduce structure findings in {rel} — choose another unit (e.g. the whole trial): {}",
+                "the change would introduce structure findings in {rel}; choose another unit (e.g. the whole trial): {}",
                 found.join(" / ")
             ));
         }
@@ -773,7 +773,7 @@ fn deprecate_block(root: &Path, rel: &str, text: &str, o: &DeprecateOptions) -> 
 
 // ── 실행기: show, 복원, 목록 ───────────────────────────────────────
 
-/// `elf deprecate show <ID>` — 보관 원문을 풀어 출력(사용자 요청 때만, LogConvention §6).
+/// `elf deprecate show <ID>`: 보관 원문을 풀어 출력(사용자 요청 때만, LogConvention §6).
 pub fn run_show(root: &Path, id: &str) -> Res<Report> {
     let (kv, body) = read_store(root, id)?;
     let w = words(LogLang::of(root));
@@ -803,7 +803,7 @@ pub fn run_restore(root: &Path, id: &str) -> Res<Report> {
     let mi = lines
         .iter()
         .position(|l| marker_id(l).as_deref() == Some(id))
-        .ok_or_else(|| DeprecateError::Refuse(format!("{rel} has no marker line for {id} — cannot place it back")))?;
+        .ok_or_else(|| DeprecateError::Refuse(format!("{rel} has no marker line for {id}; cannot place it back")))?;
     let restored = if get(&kv, "unit") == Some("whole") {
         if is_session_log(&rel) {
             let (mut h, _) = header::parse(&text).map_err(|e| DeprecateError::Refuse(format!("{rel}: {e}")))?;
@@ -893,14 +893,14 @@ pub fn pairing_findings(root: &Path) -> Vec<(char, String)> {
         let tracked = String::from_utf8_lossy(&o.stdout);
         for id in &stores {
             if !tracked.lines().any(|l| l.trim() == store_rel(id)) {
-                out.push(('n', format!("{} is not tracked by git — commit it together with the log change", store_rel(id))));
+                out.push(('n', format!("{} is not tracked by git; commit it together with the log change", store_rel(id))));
             }
         }
     }
     out
 }
 
-/// 목록 — 보관 파일마다 1줄, 짝 경고.
+/// 목록: 보관 파일마다 1줄, 짝 경고.
 pub fn run_list(root: &Path) -> Res<Report> {
     let mut rep = Report::default();
     let w = words(LogLang::of(root));

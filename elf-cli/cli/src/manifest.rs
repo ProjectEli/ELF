@@ -1,12 +1,12 @@
-//! 배포 명세(manifest) 파싱 — elf-cli/manifest.json (schema: elf-manifest/2).
+//! 배포 명세(manifest) 파싱: elf-cli/manifest.json (schema: elf-manifest/2).
 //! 프로젝트 manifest(`.elf/manifest.json`) = 정본 manifest + `elf_version`(기록한 CLI 버전, P022 §8).
-//! schema 1(2.27 이하)은 읽기만 함 — 이관 대상 판정과 계획용. 2.27 이하 CLI는 schema 2를 거부(되돌림 차단).
+//! schema 1(2.27 이하)은 읽기만 함: 이관 대상 판정과 계획용. 2.27 이하 CLI는 schema 2를 거부(되돌림 차단).
 //! src = CLI 번들 상대(templates/...), dest = 프로젝트 루트 상대. (P009 §3)
 
 use serde::Deserialize;
 
 pub const SCHEMA: &str = "elf-manifest/2";
-/// 이전 형식(2.27 이하, `elf_version` 없음 — 버전은 `.elf/version`)
+/// 이전 형식(2.27 이하, `elf_version` 없음: 버전은 `.elf/version`)
 pub const SCHEMA_V1: &str = "elf-manifest/1";
 
 #[derive(Debug, Clone, Deserialize)]
@@ -16,7 +16,7 @@ pub struct Manifest {
     pub generated: String,
     #[serde(default)]
     pub note: String,
-    /// 프로젝트 manifest에만 — 이 manifest를 기록한 CLI 버전(`v2.28.0` 형식). 정본 manifest에는 없음
+    /// 프로젝트 manifest에만: 이 manifest를 기록한 CLI 버전(`v2.28.0` 형식). 정본 manifest에는 없음
     #[serde(default)]
     pub elf_version: Option<String>,
     pub files: Vec<Entry>,
@@ -46,7 +46,7 @@ pub struct Entry {
     pub src: String,
     pub dest: String,
     pub tier: Tier,
-    /// 정본(src)의 sha256 (LF 정규화 바이트 기준 — hash::sha256_lf)
+    /// 정본(src)의 sha256 (LF 정규화 바이트 기준: hash::sha256_lf)
     pub sha256: String,
     /// 이 entry가 겨냥하는 BCP-47 primary subtag (예: "en"). None = base(PROJECT_LANG-중립 정본). (P016)
     #[serde(default)]
@@ -54,7 +54,7 @@ pub struct Entry {
     /// i18n 역할: Companion(비operative `*.en.md` sibling) | Variant(base dest 대체). None = 일반. (P016)
     #[serde(default)]
     pub role: Option<Role>,
-    /// data overlay 허용 — 유효 규칙 = base ⊕ `0_Meta/<이름>.project.md` (EliRule §2.7).
+    /// data overlay 허용: 유효 규칙 = base ⊕ `0_Meta/<이름>.project.md` (EliRule §2.7).
     /// true = 항목 add/remove/override를 프로젝트가 overlay로 자가운영(base 직접 수정 불요).
     #[serde(default)]
     pub overlayable: bool,
@@ -63,15 +63,15 @@ pub struct Entry {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Tier {
-    /// ELF 소유 — update가 덮어씀 (편집 감지 시 보호)
+    /// ELF 소유: update가 덮어씀 (편집 감지 시 보호)
     Managed,
-    /// 사용자 소유 — init이 만들고 update는 절대 미접근. 구 이름 `seed`는 기존 프로젝트 stamp 판독용 별칭
+    /// 사용자 소유: init이 만들고 update는 절대 미접근. 구 이름 `seed`는 기존 프로젝트 stamp 판독용 별칭
     #[serde(alias = "seed")]
     User,
-    /// 마커블록만 ELF 소유 — 블록 교체 + 사용자 영역 보존 (S007 §4.1)
+    /// 마커블록만 ELF 소유: 블록 교체 + 사용자 영역 보존 (S007 §4.1)
     Hybrid,
-    /// 부재 시 생성(init, update 공통), 존재 시 **절대 불변경**(내용 무관 — `.elf-new` 병기도 없음).
-    /// 얇은 진입 어댑터(CLAUDE.md `@AGENTS.md` 포인터) 전용 — 기존 사용자 파일 소유권 존중 (S021 t06)
+    /// 부재 시 생성(init, update 공통), 존재 시 **절대 불변경**(내용 무관: `.elf-new` 병기도 없음).
+    /// 얇은 진입 어댑터(CLAUDE.md `@AGENTS.md` 포인터) 전용: 기존 사용자 파일 소유권 존중 (S021 t06)
     Pointer,
 }
 
@@ -79,7 +79,7 @@ pub enum Tier {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Role {
-    /// `*.en.md` sibling — operative 정본과 함께 배포, 비operative 정보용(인간 독해).
+    /// `*.en.md` sibling: operative 정본과 함께 배포, 비operative 정보용(인간 독해).
     Companion,
     /// base dest를 해당 lang 정본으로 대체 (user tier README/ProjectRule 등 사용자 소유 파일).
     Variant,
@@ -98,21 +98,21 @@ pub fn embedded() -> Manifest {
     parse(crate::embed::MANIFEST_JSON).expect("embedded manifest must be valid")
 }
 
-/// QA preset 정본 manifest — 질문 아카이브 유형 (연구 manifest와 분리).
+/// QA preset 정본 manifest: 질문 아카이브 유형 (연구 manifest와 분리).
 pub fn embedded_qa() -> Manifest {
     parse(crate::embed::MANIFEST_QA_JSON).expect("embedded qa manifest must be valid")
 }
 
-/// manifest 계보(프로젝트 유형 정체성) — 연구/qa 중 어느 정본 세트를 따르는가 (S026).
+/// manifest 계보(프로젝트 유형 정체성): 연구/qa 중 어느 정본 세트를 따르는가 (S026).
 /// init이 `.elf/config.json`의 `preset`에 기록하고 update/status가 소비한다.
-/// general 계보는 v2.27에서 삭제 — 기존 general 프로젝트는 update가 연구 계보 minimal로 전환(S042).
+/// general 계보는 v2.27에서 삭제: 기존 general 프로젝트는 update가 연구 계보 minimal로 전환(S042).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     Research,
     Qa,
 }
 
-/// 삭제된 general preset의 config 이름 — 전환 대상 판정용.
+/// 삭제된 general preset의 config 이름: 전환 대상 판정용.
 pub const REMOVED_GENERAL: &str = "general";
 
 impl Kind {
@@ -130,7 +130,7 @@ impl std::fmt::Display for Kind {
     }
 }
 
-/// preset 문자열 → 계보. init 분기와 update/status 해석의 **단일 소스** —
+/// preset 문자열 → 계보. init 분기와 update/status 해석의 **단일 소스**:
 /// full/exp/sw/minimal(폴더 preset, 구 이름 experimental/software 포함)은 전부 연구 계보.
 pub fn kind_from_preset(preset: &str) -> Kind {
     match preset {
@@ -139,7 +139,7 @@ pub fn kind_from_preset(preset: &str) -> Kind {
     }
 }
 
-/// 연구 계보 preset의 현행 이름 — 미지정 또는 계보 이름(`research`)은 `full`(미지정 연구 preset = full,
+/// 연구 계보 preset의 현행 이름: 미지정 또는 계보 이름(`research`)은 `full`(미지정 연구 preset = full,
 /// 사용자 결정 2026-10-25), 구 이름은 현행 이름(experimental → exp, software → sw). qa와 그 밖의 값은 그대로.
 pub fn normalize_preset(preset: Option<&str>) -> String {
     match preset {
@@ -166,7 +166,7 @@ pub fn kind_json(kind: Kind) -> &'static str {
     }
 }
 
-/// 프로젝트 manifest(`.elf/manifest.json`) 원문 — 정본 manifest의 schema 줄 다음에 `elf_version`을 넣음
+/// 프로젝트 manifest(`.elf/manifest.json`) 원문: 정본 manifest의 schema 줄 다음에 `elf_version`을 넣음
 /// (init, update 공용). 정본 원문의 나머지 바이트는 그대로(sha 비교, 계획에 영향 없음).
 pub fn project_json(kind: Kind) -> String {
     let src = kind_json(kind);
@@ -181,8 +181,8 @@ pub fn lang_primary(tag: &str) -> String {
 }
 
 impl Manifest {
-    /// stamp의 계보를 src 경로 시그니처로 판정 — 결정적(no-LLM) 문자열 규칙 (S026 t02).
-    /// 근거: 정본 manifest의 src 구성이 계보별 상호배타(qa 전 항목 `templates/qa/`, 연구는 없음) —
+    /// stamp의 계보를 src 경로 시그니처로 판정: 결정적(no-LLM) 문자열 규칙 (S026 t02).
+    /// 근거: 정본 manifest의 src 구성이 계보별 상호배타(qa 전 항목 `templates/qa/`, 연구는 없음):
     /// 상호배타성은 unit test로 고정. `preset` 미기재 구버전 config의 fallback 추론 + config 선언과의 대조 게이트에 사용.
     pub fn src_signature(&self) -> Kind {
         if self.files.iter().any(|e| e.src.starts_with("templates/qa/")) {
@@ -192,7 +192,7 @@ impl Manifest {
         }
     }
 
-    /// 삭제된 general preset으로 만든 프로젝트의 stamp인가(`templates/general/` src 보유) — 전환 대상 판정.
+    /// 삭제된 general preset으로 만든 프로젝트의 stamp인가(`templates/general/` src 보유): 전환 대상 판정.
     pub fn has_removed_general_src(&self) -> bool {
         self.files.iter().any(|e| e.src.starts_with("templates/general/"))
     }
@@ -285,18 +285,18 @@ mod tests {
         assert!(parse(json).is_err());
     }
 
-    // ── 계보 (Kind — S026) ─────────────────────────────
+    // ── 계보 (Kind: S026) ─────────────────────────────
 
     #[test]
     fn kind_from_preset_maps_folder_presets_to_research() {
         assert_eq!(kind_from_preset("qa"), Kind::Qa);
-        // general은 v2.27에서 삭제 — 계보로는 연구(init은 미지 preset으로 거부, update는 전환)
+        // general은 v2.27에서 삭제: 계보로는 연구(init은 미지 preset으로 거부, update는 전환)
         for p in ["full", "exp", "sw", "minimal", "experimental", "software", "general", "unknown-preset"] {
             assert_eq!(kind_from_preset(p), Kind::Research, "preset {p}");
         }
     }
 
-    /// src 시그니처의 전제 = 3 정본 manifest의 계보별 상호배타 — 정본 구성이 바뀌어
+    /// src 시그니처의 전제 = 3 정본 manifest의 계보별 상호배타: 정본 구성이 바뀌어
     /// 전제가 깨지면 여기서 적발 (update/status의 preset 추론, 게이트가 이 전제에 의존).
     #[test]
     fn embedded_manifests_have_mutually_exclusive_signatures() {

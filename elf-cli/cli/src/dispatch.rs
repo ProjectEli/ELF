@@ -1,8 +1,8 @@
-//! 실행 위임(v3.0, S044 t51, t59 · v3.9 S059 판별 폴더) — PATH의 `elf`(실행기, `~/.elf/bin/`)는 판을 골라
+//! 실행 위임(v3.0, S044 t51, t59 · v3.9 S059 판별 폴더): PATH의 `elf`(실행기, `~/.elf/bin/`)는 판을 골라
 //! 보관소(`~/.elf/versions/vX.Y.Z/`)의 그 판 실행 파일로 인수, 표준 입출력, 종료 코드를 그대로 넘김. 작업은 하지 않으므로
 //! CLI 갱신(새 판 받기와 `current` 교체)이 실행 중인 다른 프로젝트의 판 파일을 건드리지 않음.
 //!
-//! - 프로젝트 안 = 그 줄의 보관된 최신 patch(같은 줄, 이전 줄, 더 높은 줄 모두 — 프로젝트별 격리). 이 실행 파일과 같은
+//! - 프로젝트 안 = 그 줄의 보관된 최신 patch(같은 줄, 이전 줄, 더 높은 줄 모두: 프로젝트별 격리). 이 실행 파일과 같은
 //!   줄이면 네트워크 없이 보관된 것 중 이 판 이상만 봄. 다른 줄은 하루 한 번 발행 목록으로 새 patch를 받음(R1), 없으면
 //!   받아서 설치(첫 사용).
 //! - 프로젝트 밖과 판에 묶이지 않는 명령(`--help`, `--version`, `self`, `init`, `update`, `check version`) = 기본 판
@@ -29,15 +29,15 @@ pub const ENV_DISPATCHED: &str = "ELF_DISPATCHED";
 pub enum Decision {
     /// 이 프로세스에서 실행
     Here,
-    /// 보관소 실행 파일로 넘김(`installed` = 이번에 받음, `older` = 기본 판보다 이전 줄 프로젝트 — 안내 표시 기록 위치)
+    /// 보관소 실행 파일로 넘김(`installed` = 이번에 받음, `older` = 기본 판보다 이전 줄 프로젝트: 안내 표시 기록 위치)
     Run { line: Line, version: Ver, exe: PathBuf, installed: bool, older: Option<PathBuf> },
-    /// 줄의 판을 구할 수 없어 기본 판으로 실행(같은 세대의 기본 판 이하 줄 — 막지 않음). `exe` None = 이 프로세스
+    /// 줄의 판을 구할 수 없어 기본 판으로 실행(같은 세대의 기본 판 이하 줄: 막지 않음). `exe` None = 이 프로세스
     Fallback { line: Line, version: Ver, exe: Option<PathBuf>, why: String, root: PathBuf },
-    /// 줄의 실행 파일을 구할 수 없음 — 이유
+    /// 줄의 실행 파일을 구할 수 없음: 이유
     Unavailable { line: Line, why: String },
 }
 
-/// 런처가 직접 처리하는 명령인가(첫 인수 기준 — 위임 대상 버전의 인수 문법과 무관하게 판단).
+/// 런처가 직접 처리하는 명령인가(첫 인수 기준: 위임 대상 버전의 인수 문법과 무관하게 판단).
 pub fn launcher_only(args: &[OsString]) -> bool {
     let a: Vec<String> = args.iter().map(|s| s.to_string_lossy().into_owned()).collect();
     let Some(i) = a.iter().position(|x| !x.starts_with('-')) else { return true };
@@ -73,7 +73,7 @@ fn to_version(v: &Ver, older: Option<PathBuf>) -> Decision {
     }
 }
 
-/// 위임 결정(보관소 설치 포함 — 받는 동안 표준 오류에 안내 한 줄).
+/// 위임 결정(보관소 설치 포함: 받는 동안 표준 오류에 안내 한 줄).
 pub fn decide(args: &[OsString], cwd: &Path, launcher: &str) -> Decision {
     if std::env::var(ENV_DISPATCH).is_ok_and(|v| v == "off") || std::env::var_os(ENV_DISPATCHED).is_some() {
         return Decision::Here;
@@ -95,7 +95,7 @@ pub fn decide(args: &[OsString], cwd: &Path, launcher: &str) -> Decision {
             _ => Decision::Here,
         };
     }
-    // 고정 판(manifest `elf_version`) — 목록이 오래됐는지 판정하고, 목록 없이 바로 받을 때 씀
+    // 고정 판(manifest `elf_version`): 목록이 오래됐는지 판정하고, 목록 없이 바로 받을 때 씀
     let pinned = match &p.source {
         pin::Source::Manifest(raw) => pin::parse(raw),
         pin::Source::Inferred(_) => None,
@@ -116,12 +116,12 @@ pub fn decide(args: &[OsString], cwd: &Path, launcher: &str) -> Decision {
     }
 }
 
-/// 줄을 실행할 보관소 실행 파일(보관된 최신, 하루 한 번 확인한 새 patch는 받음, 없으면 받음 — 받는 동안 표준 오류에
+/// 줄을 실행할 보관소 실행 파일(보관된 최신, 하루 한 번 확인한 새 patch는 받음, 없으면 받음: 받는 동안 표준 오류에
 /// 안내 한 줄). `pinned` = 프로젝트가 고정한 판(있으면). 반환 = (버전, 실행 파일, 이번에 받았는가). Err = 구할 수 없는
 /// 실제 이유.
 pub fn resolve_line(line: Line, pinned: Option<&Ver>) -> Result<(Ver, PathBuf, bool), String> {
     let stored = store::newest_installed(line);
-    // 같은 줄의 새 patch = 하루 한 번 묻는 latest(S061, 수 KB) — 발행이 한 줄로 이어지므로 latest가 다른 줄이면 이 줄에
+    // 같은 줄의 새 patch = 하루 한 번 묻는 latest(S061, 수 KB): 발행이 한 줄로 이어지므로 latest가 다른 줄이면 이 줄에
     // 새 patch는 없음. 보관된 것이 있거나 latest가 이 줄이면 발행 목록을 쓰지 않음.
     let latest = store::latest_daily().filter(|l| store::is_of_line(l, line));
     if stored.is_some() || latest.is_some() {
@@ -131,7 +131,7 @@ pub fn resolve_line(line: Line, pinned: Option<&Ver>) -> Result<(Ver, PathBuf, b
         }
         return install_or_stored(line, version);
     }
-    // 보관된 것도 없고 latest도 이 줄이 아님 = 이전 줄을 처음 씀, 또는 더 높은 줄 — 그 줄의 마지막 patch는 발행 목록으로
+    // 보관된 것도 없고 latest도 이 줄이 아님 = 이전 줄을 처음 씀, 또는 더 높은 줄: 그 줄의 마지막 patch는 발행 목록으로
     let mut list = store::releases_daily();
     // 오래된 목록(S053): 보관된 것이 없고, 고정 판이나 그 줄이 목록에 없으면 같은 날이라도 다시 받음(간격 제한)
     let missing = |l: &Option<Vec<Ver>>| match l {
@@ -171,7 +171,7 @@ fn install_or_stored(line: Line, version: Ver) -> Result<(Ver, PathBuf, bool), S
         // 새 patch를 받지 못하면 보관된 것으로
         Err(e) => match store::newest_installed(line) {
             Some((v, exe)) => {
-                eprintln!("[elf] warn: {e} — running the stored {v}");
+                eprintln!("[elf] warn: {e}; running the stored {v}");
                 Ok((v, exe, false))
             }
             None => Err(format!("{version} could not be downloaded ({e})")),
@@ -210,7 +210,7 @@ fn exec(mut c: std::process::Command, exe: &Path) -> i32 {
 /// 이전 줄 안내 표시 기록(프로젝트마다 하루 한 번).
 pub const OLDER_NOTE: &str = ".elf/runtime/older_line_note";
 
-/// 이전 줄 프로젝트 안내 — 프로젝트마다 하루 한 번(표준 오류). 표시 기록을 쓰지 못해도 안내는 함(실행을 막지 않음).
+/// 이전 줄 프로젝트 안내: 프로젝트마다 하루 한 번(표준 오류). 표시 기록을 쓰지 못해도 안내는 함(실행을 막지 않음).
 fn older_note(root: &Path, msg: &str) {
     let today = chrono::Local::now().format("%Y-%m-%d").to_string();
     let mark = root.join(OLDER_NOTE);
@@ -254,7 +254,7 @@ pub fn maybe_dispatch() {
         }
         Decision::Fallback { line, version, exe, why, root } => {
             if trace {
-                eprintln!("[elf] dispatch: project line {line} is not available ({why}) — running the default {version}");
+                eprintln!("[elf] dispatch: project line {line} is not available ({why}); running the default {version}");
             }
             older_note(&root, &format!(
                 "this project is on line {line}, which is not available ({why}); elf {version} runs it as is (its ELF files stay on {line}). `elf update` moves it to {to} after the user approves"
@@ -267,11 +267,11 @@ pub fn maybe_dispatch() {
         Decision::Unavailable { line, why } => {
             if line == pin::earlier_line() {
                 eprintln!(
-                    "[elf] note: elf {line}.x is not available ({why}) — running this CLI's built-in 2.27 compatibility mode"
+                    "[elf] note: elf {line}.x is not available ({why}); running this CLI's built-in 2.27 compatibility mode"
                 );
             } else {
                 let msg = format!(
-                    "project line {line} needs elf {line}.x, which is not available ({why}) — commands that write refuse because this CLI is older than the project; connect and retry, run `elf self install {line}`, or `elf self update`"
+                    "project line {line} needs elf {line}.x, which is not available ({why}); commands that write refuse because this CLI is older than the project; connect and retry, run `elf self install {line}`, or `elf self update`"
                 );
                 eprintln!("[elf] warn: {msg}");
                 crate::version::set_unavailable(msg);

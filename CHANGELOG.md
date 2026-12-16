@@ -4,6 +4,14 @@ User-facing highlights for the `elf` CLI: new features, new options, and changes
 that affect your projects. (Exhaustive internal history is kept separately by the
 maintainer.) The matching section is shown on each GitHub Release.
 
+## [3.11.3] - 2026-12-16
+
+### Changed
+- **CLI messages no longer use em dashes.** Where a message joined two parts with an em dash, it now uses a colon
+  or a semicolon (for example `dry-run: nothing written`). The comment lines of the managed `.gitignore` block and the
+  `elf tsa` git hook text changed the same way, so the next `elf update` replaces that block and refreshes the
+  hooks. The messages of the compatibility mode for 2.27-layout projects are unchanged.
+
 ## [3.11.2] - 2026-12-16
 
 ### Fixed

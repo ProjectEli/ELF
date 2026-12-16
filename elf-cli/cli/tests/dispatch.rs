@@ -1,7 +1,7 @@
 //! 실행 위임(v3.0 S044 t59): 프로젝트 줄 ≠ 이 CLI → 보관소 버전으로 넘김(인수, 출력, 종료 코드), 런처 전용 명령,
 //! 재귀 방지, 첫 사용 설치와 새 patch 받기, 구할 수 없을 때(쓰기 거부, 2.27 줄은 내장 이전 형식 모드).
 //! 보관소의 "다른 버전" = 이 시험 빌드의 복사본(같은 코드가 `ELF_DISPATCHED`로 이 프로세스에서 실행).
-//! `ELF_HOME`, `ELF_RELEASES` = 임시 폴더 — 네트워크와 실제 `~/.elf`를 쓰지 않음.
+//! `ELF_HOME`, `ELF_RELEASES` = 임시 폴더: 네트워크와 실제 `~/.elf`를 쓰지 않음.
 
 use elf_cli::init::{InitOptions, run_init};
 use sha2::{Digest, Sha256};
@@ -133,7 +133,7 @@ fn dispatches_to_the_stored_line_and_forwards_output_and_exit_code() {
     store_put(&e, "v9.9.1", &this_binary());
     list(&e, &["v9.9.1"]);
 
-    // 넘김: 결정 한 줄(재귀 없음 — 넘겨받은 쪽은 다시 넘기지 않음), 출력과 종료 코드 = 직접 실행과 같음
+    // 넘김: 결정 한 줄(재귀 없음: 넘겨받은 쪽은 다시 넘기지 않음), 출력과 종료 코드 = 직접 실행과 같음
     for args in [&["log"][..], &["deprecate", "show", "NOPE"], &["check", "logs"]] {
         let (code, out, err) = run(&root, &e, &[TRACE], args);
         assert_eq!(err.matches("dispatch: project line 9.9 → v9.9.1").count(), 1, "{args:?}: {err}");
@@ -169,14 +169,14 @@ fn first_use_installs_the_newest_patch_and_picks_up_a_newer_one_daily() {
     let (_, _, err) = run(&root, &e, &[TRACE], &["log"]);
     assert!(!err.contains("installing") && err.contains("→ v9.8.3"), "stored now: {err}");
 
-    // 새 patch(S061): 하루 한 번 묻는 latest — 캐시 날짜를 옛날로 돌려 다음 실행이 다시 묻게 함
+    // 새 patch(S061): 하루 한 번 묻는 latest: 캐시 날짜를 옛날로 돌려 다음 실행이 다시 묻게 함
     let today = chrono::Local::now().format("%Y-%m-%d").to_string();
     let age = |e: &Env| {
         let cache = e.home.join("versions/latest.json");
         let c = fs::read_to_string(&cache).unwrap();
         fs::write(&cache, c.replace(&today, "2000-01-01")).unwrap();
     };
-    // latest가 다른 줄(9.9.1)이면 이 줄(9.8)의 새 patch는 찾지 않음 — 발행은 한 줄로 이어짐(이전 줄 patch 없음)
+    // latest가 다른 줄(9.9.1)이면 이 줄(9.8)의 새 patch는 찾지 않음: 발행은 한 줄로 이어짐(이전 줄 patch 없음)
     publish(&e, "v9.8.4", b"not an executable");
     list(&e, &["v9.9.1", "v9.8.4", "v9.8.3"]);
     age(&e);
@@ -230,7 +230,7 @@ fn stale_same_day_list_is_rechecked_when_the_pinned_version_is_missing() {
     let tmp = tempdir().unwrap();
     let e = env(tmp.path());
     let root = project(tmp.path(), "v9.6.0");
-    // 같은 날 받은 캐시에는 9.6이 없음(그 뒤에 발행됨) — 발행처에는 있음
+    // 같은 날 받은 캐시에는 9.6이 없음(그 뒤에 발행됨): 발행처에는 있음
     cache(&e, &["v9.5.0"], None);
     publish(&e, "v9.6.0", &this_binary());
     list(&e, &["v9.6.0", "v9.5.0"]);
@@ -253,7 +253,7 @@ fn the_pinned_version_is_installed_directly_when_the_list_cannot_be_read() {
 fn recheck_waits_an_hour_and_messages_name_the_real_cause() {
     let tmp = tempdir().unwrap();
     let e = env(tmp.path());
-    // 개발 판 고정: 직접 받을 수 없음 — 원인 = 발행되지 않은 판
+    // 개발 판 고정: 직접 받을 수 없음: 원인 = 발행되지 않은 판
     let root = project(tmp.path(), "v9.4.0-dev");
     cache(&e, &["v9.3.0"], None);
     list(&e, &["v9.3.0"]);
@@ -281,7 +281,7 @@ fn recheck_waits_an_hour_and_messages_name_the_real_cause() {
 
 // ── 판별 폴더와 실행기(v3.9 S059): 이전 줄도 자기 판, 실행기의 첫 실행 이관, self update, 정리 ──────────
 
-/// 이 CLI보다 한 줄 낮은 같은 세대 줄(없으면 None — x.0 판).
+/// 이 CLI보다 한 줄 낮은 같은 세대 줄(없으면 None: x.0 판).
 fn older_line() -> Option<String> {
     let me = elf_cli::pin::parse(elf_cli::embed::version()).unwrap();
     if me.minor == 0 {
@@ -388,7 +388,7 @@ fn self_update_adds_a_version_switches_current_and_cleans_the_store() {
 
     let (code, out, err) = run_exe(&launcher, tmp.path(), &e, &[], &["self", "update"]);
     assert_eq!(code, 0, "{out}{err}");
-    assert!(out.contains(&format!("updated to v99.0.0 — was {me}")), "{out}");
+    assert!(out.contains(&format!("updated to v99.0.0; was {me}")), "{out}");
     assert_eq!(fs::read_to_string(e.home.join("current")).unwrap().trim(), "v99.0.0");
     assert!(e.home.join("versions/v99.0.0").join(exe()).is_file());
     assert!(out.contains("removed v98.1.0 (a newer patch of the line is kept)") && out.contains("removed v97.0.0 (not used for more than 30 days)"), "{out}");

@@ -1,9 +1,9 @@
-//! [이식] ELF v2.27.4 `tests/validate.rs` — 이전 형식(2.27) 저장소에서 2.28.1이 2.27.4와 같이 동작하는지(동결 모듈, 명령 분기).
+//! [이식] ELF v2.27.4 `tests/validate.rs`: 이전 형식(2.27) 저장소에서 2.28.1이 2.27.4와 같이 동작하는지(동결 모듈, 명령 분기).
 //! fixture = `legacy_common::legacy_init`(2.27.4 init 결과). init, update 기능 테스트는 새 구조 테스트가 담당해 뺌.
 
 mod legacy_common;
 use legacy_common::legacy_init;
-// t04: `elf validate` — Registry↔로그 정합, 번호, cross-ref 검사, escalation, `--check` 게이트.
+// t04: `elf validate`: Registry↔로그 정합, 번호, cross-ref 검사, escalation, `--check` 게이트.
 
 use assert_cmd::Command;
 use elf_cli::init::InitOptions;
@@ -54,7 +54,7 @@ fn unregistered_log_is_issue() {
     assert!(r.issues >= 1);
 }
 
-// S030: 세션 id 변형(접미사 등)은 규칙 문서가 아니라 CLI 게이트가 차단 — 비정격 `*_log.md`는
+// S030: 세션 id 변형(접미사 등)은 규칙 문서가 아니라 CLI 게이트가 차단: 비정격 `*_log.md`는
 // 스캔 체계 밖으로 침묵 이탈하므로 validate가 issue로 표면화.
 #[test]
 fn malformed_session_log_name_is_issue() {
@@ -229,7 +229,7 @@ fn noembed_comment_suppresses_warning() {
     assert!(!r.lines.iter().any(|l| l.contains("S001_fig.png")), "{:?}", r.lines);
 }
 
-/// `--strict` 삭제(v2.26) — embed 누락은 경고로만 보고되고 issue로 승격되지 않음.
+/// `--strict` 삭제(v2.26): embed 누락은 경고로만 보고되고 issue로 승격되지 않음.
 #[test]
 fn embed_miss_is_warning_not_issue() {
     let tmp = tempdir().unwrap();
@@ -309,7 +309,7 @@ fn e2e_validate_malformed_exits_5_with_marker() {
 fn deprecated_whole_log_satisfies_registry_and_numbering() {
     let tmp = tempdir().unwrap();
     let root = new_project(tmp.path());
-    // S002: 전체 폐기 상태(Deprecated/에 로그, Registry Status Deprecated) — 번호는 보존, 구조 검사 대상 아님
+    // S002: 전체 폐기 상태(Deprecated/에 로그, Registry Status Deprecated): 번호는 보존, 구조 검사 대상 아님
     fs::create_dir_all(root.join("2_Log/Deprecated")).unwrap();
     fs::write(
         root.join("2_Log/Deprecated/S002_log.md"),

@@ -1,4 +1,4 @@
-//! v2.23 Egress Control — 규칙 존재 게이트(S036 t02): research EliRule §2 절 + 2계보(research, qa) AGENTS 상시 의무 1줄.
+//! v2.23 Egress Control: 규칙 존재 게이트(S036 t02): research EliRule §2 절 + 2계보(research, qa) AGENTS 상시 의무 1줄.
 //! 한쪽 계보만 수정되거나 `elf update`로 배포되지 않는 drift를 cargo test에서 적발.
 
 use elf_cli::embed;
@@ -30,7 +30,7 @@ fn egress_line_present_in_agents_all_lineages() {
     }
     let p = "root/AGENTS.en.md";
     assert!(tpl(p).contains("- **External egress**:"), "{p}: standing-duty line (EN)");
-    // 계보별 참조 번호 — research §2.9 (qa는 EliRule 없음 → 자기완결, 참조 없음, 완화 선언처 = 0_Meta/ProjectRule.md)
+    // 계보별 참조 번호: research §2.9 (qa는 EliRule 없음 → 자기완결, 참조 없음, 완화 선언처 = 0_Meta/ProjectRule.md)
     assert!(tpl("root/AGENTS.md").contains("(EliRule §2.9)"));
     assert!(tpl("root/AGENTS.en.md").contains("(EliRule §2.9)"));
     assert!(!tpl("qa/AGENTS.md").contains("EliRule §"));
@@ -39,7 +39,7 @@ fn egress_line_present_in_agents_all_lineages() {
 
 #[test]
 fn deprecated_line_is_own_bullet_in_agents() {
-    // v2.24.0 결함(S039 t02): 폐기 줄이 외부 반출 줄 끝에 개행 없이 붙어 독립 항목이 아니었음 — 줄머리 bullet 강제.
+    // v2.24.0 결함(S039 t02): 폐기 줄이 외부 반출 줄 끝에 개행 없이 붙어 독립 항목이 아니었음: 줄머리 bullet 강제.
     let p = "root/AGENTS.md";
     assert!(tpl(p).lines().any(|l| l.starts_with("- **폐기(Deprecated)**:")), "{p}: deprecated duty must be its own bullet");
     let p = "root/AGENTS.en.md";

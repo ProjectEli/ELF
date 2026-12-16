@@ -1,9 +1,9 @@
-//! [동결] ELF v2.27.4 `validate.rs` — 이관 전(이전 형식) 저장소 전용 호환 모듈(v2.28.1, S044 t50).
+//! [동결] ELF v2.27.4 `validate.rs`: 이관 전(이전 형식) 저장소 전용 호환 모듈(v2.28.1, S044 t50).
 //! 경로 치환 외 수정 금지(버그 수정만). 이전 형식 저장소 이관이 끝나면 제거(예정 2.30).
 //!
-//! `elf check logs` — 세션/Registry/로그 정합 검사(구 이름 `elf validate` — 숨김 별칭, P012 t04). **읽기전용** — FS 무변경.
+//! `elf check logs`: 세션/Registry/로그 정합 검사(구 이름 `elf validate`: 숨김 별칭, P012 t04). **읽기전용**: FS 무변경.
 //!
-//! Registry TSV 파서(session.rs)는 공용 — **파싱 불가는 escalation(exit 5)**,
+//! Registry TSV 파서(session.rs)는 공용: **파싱 불가는 escalation(exit 5)**,
 //! 그 외 발견은 보고(`--check` 시 issue에 한해 exit 4). "검사 결과"와 "검사 불능"을 구분(P012 §0.1).
 
 use std::collections::BTreeSet;
@@ -23,7 +23,7 @@ pub struct ValidateReport {
 }
 
 impl ValidateReport {
-    /// `--check`가 게이트하는 카운트 (warning 제외 — status와 동일 클래스)
+    /// `--check`가 게이트하는 카운트 (warning 제외: status와 동일 클래스)
     pub fn findings(&self) -> usize {
         self.issues
     }
@@ -39,7 +39,7 @@ impl ValidateReport {
 
 #[derive(Debug)]
 pub enum ValidateError {
-    /// Registry 파싱 불가 — 검사 진행 무의미, 상위 에이전트 위임 (exit 5)
+    /// Registry 파싱 불가: 검사 진행 무의미, 상위 에이전트 위임 (exit 5)
     Escalation(Box<Escalation>),
     Io(io::Error),
 }
@@ -77,7 +77,7 @@ pub fn numbering_gaps(known: &BTreeSet<u32>) -> Vec<u32> {
     gaps
 }
 
-/// 활성(Complete, Deprecated 아님) 세션 ID 목록 (Registry status 기준 — session.rs의 종료 판정과 공용).
+/// 활성(Complete, Deprecated 아님) 세션 ID 목록 (Registry status 기준: session.rs의 종료 판정과 공용).
 pub fn active_sessions(reg: &[RegistryRow]) -> Vec<String> {
     reg.iter()
         .filter(|r| crate::legacy::session::is_open_status(&r.status))
@@ -128,7 +128,7 @@ fn normalize_link_target(raw: &str) -> Option<String> {
 }
 
 /// 마크다운 **이미지 임베드** `![alt](target)`의 target 목록(순수).
-/// 표/산문 속 경로 *언급*(앞에 `![` 없음)은 제외 — "표에 경로만 기재 ≠ 임베딩"(G1/G4) 판별의 핵심.
+/// 표/산문 속 경로 *언급*(앞에 `![` 없음)은 제외: "표에 경로만 기재 ≠ 임베딩"(G1/G4) 판별의 핵심.
 pub fn extract_image_targets(content: &str) -> Vec<String> {
     let mut out = Vec::new();
     let b = content.as_bytes();
@@ -156,7 +156,7 @@ pub fn extract_image_targets(content: &str) -> Vec<String> {
     out
 }
 
-/// 이미지 확장자 여부(case-insensitive) — gallery와 동일 집합(png/jpg/svg).
+/// 이미지 확장자 여부(case-insensitive): gallery와 동일 집합(png/jpg/svg).
 fn is_image(name: &str) -> bool {
     let l = name.to_ascii_lowercase();
     l.ends_with(".png") || l.ends_with(".jpg") || l.ends_with(".svg")
@@ -184,16 +184,16 @@ pub fn noembed_filenames(content: &str) -> BTreeSet<String> {
     set
 }
 
-// ── trial 구조 검사 (안정 코어 — S021 t05/t07) ─────────────────
+// ── trial 구조 검사 (안정 코어: S021 t05/t07) ─────────────────
 //
 // 검사 대상 = LogConvention §2의 **기계 판정 가능, 개정 빈도 낮은 코어**만:
 // ① 비정본 `###` 헤딩 ② 코어 절 순서 ③ 해석 첫 줄 규칙 ④ Phase 절 존재(관찰 있는데 가설/예상 없음).
 // 문체, 내용 수준 규칙은 검사하지 않음(기계 판정 불가, 정본↔검사기 동기 부채 방지).
-// 활성 로그 전용 — Archive 제외(소급 정책 §2: 신규 작성분부터 적용).
+// 활성 로그 전용: Archive 제외(소급 정책 §2: 신규 작성분부터 적용).
 
-/// 해석 절 첫 줄 라벨(v2.24) — `예상 일치 정도: 일치 / 부분 일치 / 불일치`.
+/// 해석 절 첫 줄 라벨(v2.24): `예상 일치 정도: 일치 / 부분 일치 / 불일치`.
 pub const INTERP_LABEL: &str = "예상 일치 정도";
-/// 이전 라벨(≤ v2.23) — 기존 로그는 계속 유효(소급 정책).
+/// 이전 라벨(≤ v2.23): 기존 로그는 계속 유효(소급 정책).
 pub const INTERP_LABEL_LEGACY: &str = "가설 적중 여부";
 
 /// 코어 절의 정본 순서 (배경=0 … 생성 파일=8). `시행착오`는 위치 자유(순서 검사 제외).
@@ -218,7 +218,7 @@ pub fn trial_structure_findings(content: &str) -> Vec<String> {
     let mut interp_pending = false; // 해석 헤딩 직후 첫 내용 줄 검사 대기
 
     let flush = |trial: &str, keys: &[String], out: &mut Vec<String>| {
-        // ② 코어 절 순서 (등장한 것들끼리 단조 증가 — 시행착오 등 비코어는 제외)
+        // ② 코어 절 순서 (등장한 것들끼리 단조 증가: 시행착오 등 비코어는 제외)
         let mut last: Option<usize> = None;
         for k in keys {
             let Some(idx) = TRIAL_SECTIONS.iter().position(|s| s == k) else { continue };
@@ -244,7 +244,7 @@ pub fn trial_structure_findings(content: &str) -> Vec<String> {
     for line in content.lines() {
         let l = line.trim_end_matches('\r');
         if let Some(rest) = l.strip_prefix("## ") {
-            // 새 trial 헤더 또는 타 섹션 — 진행 중 trial 마감
+            // 새 trial 헤더 또는 타 섹션: 진행 중 trial 마감
             if let Some((trial, keys)) = current.take() {
                 flush(&trial, &keys, &mut out);
             }
@@ -270,7 +270,7 @@ pub fn trial_structure_findings(content: &str) -> Vec<String> {
             keys.push(key.to_string());
             continue;
         }
-        // ③ 해석 첫 내용 줄 = `예상 일치 정도: …` (v2.24 — 이전 라벨 `가설 적중 여부`도 인식: 기존 로그 유효)
+        // ③ 해석 첫 내용 줄 = `예상 일치 정도: …` (v2.24: 이전 라벨 `가설 적중 여부`도 인식: 기존 로그 유효)
         if interp_pending && !l.trim().is_empty() {
             if !l.contains(INTERP_LABEL) && !l.contains(INTERP_LABEL_LEGACY) {
                 out.push(format!(
@@ -286,7 +286,7 @@ pub fn trial_structure_findings(content: &str) -> Vec<String> {
     out
 }
 
-/// 내장 정본 trialTemplate(빌드 시 embed — 테스트가 존재 보증).
+/// 내장 정본 trialTemplate(빌드 시 embed: 테스트가 존재 보증).
 pub(crate) fn trial_template() -> &'static str {
     crate::legacy::embed::TEMPLATES
         .get_file("log/trialTemplate.md")
@@ -294,12 +294,12 @@ pub(crate) fn trial_template() -> &'static str {
         .unwrap_or("")
 }
 
-/// Phase 1 절 — 실행 전에 채워야 하는 절(Phase 2 절은 Phase 2 대기 trial에 템플릿 문구가 정상적으로 남음).
+/// Phase 1 절: 실행 전에 채워야 하는 절(Phase 2 절은 Phase 2 대기 trial에 템플릿 문구가 정상적으로 남음).
 pub(crate) const PHASE1_SECTIONS: [&str; 4] = ["목표", "조건", "가설", "예상"];
 /// trialTemplate 제목 placeholder (`elf trial new`를 제목 없이 실행하면 남음).
 const TITLE_PLACEHOLDER: &str = "[작업 제목]";
 
-/// 절 키 → 그 절의 비어 있지 않은 줄들(trim). 줄 단위 상태 기계 — `## `에서 trial 경계.
+/// 절 키 → 그 절의 비어 있지 않은 줄들(trim). 줄 단위 상태 기계: `## `에서 trial 경계.
 fn section_lines(body: &[&str]) -> Vec<(String, Vec<String>)> {
     let mut out: Vec<(String, Vec<String>)> = Vec::new();
     for line in body {
@@ -315,7 +315,7 @@ fn section_lines(body: &[&str]) -> Vec<(String, Vec<String>)> {
     out
 }
 
-/// 빈 틀 발견 사항(순수) — 활성 로그의 trial 중 (1) 제목이 `[작업 제목]` (2) Phase 1 절의 내용이
+/// 빈 틀 발견 사항(순수): 활성 로그의 trial 중 (1) 제목이 `[작업 제목]` (2) Phase 1 절의 내용이
 /// 정본 trialTemplate의 같은 절 문구로만 이루어진 경우. 판정 = 템플릿 줄과 정확히 일치(결정적).
 /// 템플릿 문구가 일부 남아도 사용자가 쓴 줄이 있으면 채운 것으로 봄(안내 줄 잔존은 경고 대상 아님).
 pub fn unfilled_template_findings(content: &str, template: &str) -> Vec<String> {
@@ -380,7 +380,7 @@ fn scan_logs(dir: &Path) -> Vec<(u32, PathBuf)> {
     v
 }
 
-/// dir의 `*_log.md` 중 `S###` 정격이 아닌 파일명(예: `S201-a_log.md`) — 검사 체계 밖으로
+/// dir의 `*_log.md` 중 `S###` 정격이 아닌 파일명(예: `S201-a_log.md`): 검사 체계 밖으로
 /// 침묵 이탈하는 세션 파일을 감지(S030: 세션 id 변형은 CLI 게이트가 차단, 규칙 문서 아님).
 fn scan_malformed_log_names(dir: &Path) -> Vec<String> {
     let mut v = Vec::new();
@@ -420,14 +420,14 @@ pub fn run_validate(root: &Path) -> Result<ValidateReport, ValidateError> {
     let reg_text = fs::read_to_string(root.join(crate::legacy::session::REGISTRY_REL)).unwrap_or_default();
     let rows = parse_registry(&reg_text).map_err(ValidateError::Escalation)?;
 
-    // 로그 위치 = session::LOG_DIRS(루트, Archive, Deprecated) — 번호 정합, 중복, 비정격 이름은 세 위치,
+    // 로그 위치 = session::LOG_DIRS(루트, Archive, Deprecated): 번호 정합, 중복, 비정격 이름은 세 위치,
     // 링크 검사는 루트, Archive, 구조 검사는 루트(Deprecated/는 두 검사의 대상이 아님).
     let [live, archive, deprecated] = LOG_DIRS.map(|d| scan_logs(&root.join(d)));
 
     let log_set: BTreeSet<u32> =
         live.iter().chain(archive.iter()).chain(deprecated.iter()).map(|(n, _)| *n).collect();
     let reg_set: BTreeSet<u32> = rows.iter().filter_map(|r| session_num(&r.session)).collect();
-    // Status `Purged`(elf deprecate purge) = 로그 파일이 없는 것이 정의 — 정합 검사에서 파일을 요구하지 않음.
+    // Status `Purged`(elf deprecate purge) = 로그 파일이 없는 것이 정의: 정합 검사에서 파일을 요구하지 않음.
     let purged: BTreeSet<u32> =
         rows.iter().filter(|r| r.status.starts_with("Purged")).filter_map(|r| session_num(&r.session)).collect();
 
@@ -446,7 +446,7 @@ pub fn run_validate(root: &Path) -> Result<ValidateReport, ValidateError> {
         ));
     }
 
-    // ② 번호 중복 + gap + 비정격 파일명 (세 위치 — 부분 폐기 파일 `*.partial.md`는 이름이 달라 대상 아님)
+    // ② 번호 중복 + gap + 비정격 파일명 (세 위치: 부분 폐기 파일 `*.partial.md`는 이름이 달라 대상 아님)
     let all_log_nums: Vec<u32> =
         live.iter().chain(archive.iter()).chain(deprecated.iter()).map(|(n, _)| *n).collect();
     for n in duplicate_nums(&all_log_nums) {
@@ -507,7 +507,7 @@ pub fn run_validate(root: &Path) -> Result<ValidateReport, ValidateError> {
         }
     }
 
-    // ⑥ trial 구조 (활성 로그만 — Archive 제외 = 소급 정책; 정본 헤딩, 순서, 해석 1줄, Phase 절)
+    // ⑥ trial 구조 (활성 로그만: Archive 제외 = 소급 정책; 정본 헤딩, 순서, 해석 1줄, Phase 절)
     let mut structure_hit = false;
     for (_n, path) in &live {
         let content = fs::read_to_string(path)?;
@@ -516,7 +516,7 @@ pub fn run_validate(root: &Path) -> Result<ValidateReport, ValidateError> {
             structure_hit = true;
             report.warn(format!("{fname}: {f}"));
         }
-        // ⑦ 빈 틀 — 제목 placeholder, Phase 1 절이 템플릿 문구만 담은 trial(활성 로그만)
+        // ⑦ 빈 틀: 제목 placeholder, Phase 1 절이 템플릿 문구만 담은 trial(활성 로그만)
         for f in unfilled_template_findings(&content, trial_template()) {
             report.warn(format!("{fname}: {f}"));
         }
@@ -599,7 +599,7 @@ mod tests {
 
     #[test]
     fn image_targets_only_from_image_syntax() {
-        // 표/산문 속 경로 언급(`![` 없음)은 제외, 이미지 임베드만 추출 — G1/G4 판별 핵심.
+        // 표/산문 속 경로 언급(`![` 없음)은 제외, 이미지 임베드만 추출: G1/G4 판별 핵심.
         let md = "| Figure | `../6_Exp/64_Viz/S156/foo.png` |\n\n\
                   ![Fig1: 축 설명](../6_Exp/64_Viz/S156/foo.png)\n[plan](../1_Concept/p.md)";
         let t = extract_image_targets(md);
@@ -628,14 +628,14 @@ mod tests {
 
     #[test]
     fn phase1_only_trial_is_clean() {
-        // 진행 중 trial(멈춤점 상태) — 관찰 이후 절 부재는 정상
+        // 진행 중 trial(멈춤점 상태): 관찰 이후 절 부재는 정상
         let log = "## t02: 진행중\n\n### 목표 (Goal)\n- x\n\n### 조건 (Conditions)\n- c\n\n### 가설 (Hypothesis)\n- h\n\n### 예상 (Prediction)\n- p\n";
         assert!(trial_structure_findings(log).is_empty());
     }
 
     #[test]
     fn header_only_log_has_no_structure_findings() {
-        // v2.22: session new/init 직후(헤더 + 규범 주석만, trial 0) — 구조 검사 findings 없음
+        // v2.22: session new/init 직후(헤더 + 규범 주석만, trial 0): 구조 검사 findings 없음
         let log = "# S001: T\n\n> **Created**: 2026-09-07\\\n> **Modified**: 2026-09-07\\\n> **Status**: ★ 활성\\\n> **목표**: x\\\n> **관련**: -\\\n> **Handoff**: -\n\n---\n\n<!-- 규범 -->\n";
         assert!(trial_structure_findings(log).is_empty());
     }

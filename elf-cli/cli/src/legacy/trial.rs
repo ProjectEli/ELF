@@ -1,13 +1,13 @@
-//! [동결] ELF v2.27.4 `trial.rs` — 이관 전(이전 형식) 저장소 전용 호환 모듈(v2.28.1, S044 t50).
+//! [동결] ELF v2.27.4 `trial.rs`: 이관 전(이전 형식) 저장소 전용 호환 모듈(v2.28.1, S044 t50).
 //! 경로 치환 외 수정 금지(버그 수정만). 이전 형식 저장소 이관이 끝나면 제거(예정 2.30).
 //!
-//! `elf trial new` — 활성 세션 로그에 현행 정본 trialTemplate stub을 append (S021 t03, t07).
+//! `elf trial new`: 활성 세션 로그에 현행 정본 trialTemplate stub을 append (S021 t03, t07).
 //!
-//! 스캐폴드 원리: 규칙 텍스트를 복제하지 않고 **정본 구조를 인스턴스화** — 에이전트의
+//! 스캐폴드 원리: 규칙 텍스트를 복제하지 않고 **정본 구조를 인스턴스화**: 에이전트의
 //! 선례 모방 행동이 참조할 대상을 항상 현행 정본으로 유지한다(모방 대상의 자동 갱신).
 //! CLI 바이너리가 현행 템플릿을 embed하므로 생성 stub은 개정 시점과 무관하게 최신.
 //!
-//! `--from <파일>`(S044): 에이전트가 파일 쓰기 도구로 쓴 trial 본문을 검사 후 덧붙임 — 틀을 붙인 뒤
+//! `--from <파일>`(S044): 에이전트가 파일 쓰기 도구로 쓴 trial 본문을 검사 후 덧붙임: 틀을 붙인 뒤
 //! 셸이나 스크립트로 채우는 단계의 escape 실패와 큰 로그 전체 읽기를 없앰. 첫 줄 Handoff 교체.
 
 use std::fs;
@@ -17,13 +17,13 @@ use crate::legacy::embed;
 use crate::legacy::session::{SessionError, header_status, is_open_status, log_num, session_num};
 
 pub struct TrialNewOptions {
-    /// trial 제목 — None이면 template placeholder(`[작업 제목]`) 유지
+    /// trial 제목: None이면 template placeholder(`[작업 제목]`) 유지
     pub title: Option<String>,
-    /// 대상 세션(S###) — None이면 유일 활성 세션 자동 선택
+    /// 대상 세션(S###): None이면 유일 활성 세션 자동 선택
     pub session: Option<String>,
-    /// YYYY-MM-DD — 헤더 Modified 갱신용(주입형; 테스트 결정성)
+    /// YYYY-MM-DD: 헤더 Modified 갱신용(주입형; 테스트 결정성)
     pub date: String,
-    /// `--from` 파일 내용 — `### ` 절로 된 trial 본문. 첫 줄이 `> **Handoff**:`이면 헤더 Handoff 교체
+    /// `--from` 파일 내용: `### ` 절로 된 trial 본문. 첫 줄이 `> **Handoff**:`이면 헤더 Handoff 교체
     pub body: Option<String>,
 }
 
@@ -39,7 +39,7 @@ pub struct TrialNewResult {
     pub handoff_replaced: bool,
 }
 
-/// Phase 2 절 — `--from`이 Phase 1 절만 담으면 틀 문구로 채움(실행 뒤 작성).
+/// Phase 2 절: `--from`이 Phase 1 절만 담으면 틀 문구로 채움(실행 뒤 작성).
 const PHASE2_SECTIONS: [&str; 4] = ["관찰", "해석", "교훈", "생성 파일"];
 const HANDOFF_PREFIX: &str = "> **Handoff**:";
 
@@ -82,7 +82,7 @@ pub fn compose_trial(body: &str, trial_id: &str, session_id: &str, title: &str) 
     let tpl = crate::legacy::validate::trial_template();
     let mut problems = Vec::new();
     for (n, l) in body.lines().enumerate() {
-        // 코드 블록 안도 금지 — trial 번호 수집과 check logs가 블록을 구분하지 않음
+        // 코드 블록 안도 금지: trial 번호 수집과 check logs가 블록을 구분하지 않음
         if l.starts_with("# ") || l.starts_with("## ") {
             problems.push(format!(
                 "line {}: '{}' — the body holds only '### ' sections; the trial heading comes from the title argument",
@@ -154,7 +154,7 @@ pub fn next_trial_number(content: &str) -> u32 {
     trial_numbers(content).into_iter().max().map_or(1, |m| m + 1)
 }
 
-/// trialTemplate 렌더 — `t{NN}`, `S{NNN}` 치환 + 제목(옵션).
+/// trialTemplate 렌더: `t{NN}`, `S{NNN}` 치환 + 제목(옵션).
 fn render_stub(tpl: &str, trial_id: &str, session_id: &str, title: Option<&str>) -> String {
     let mut s = tpl.replace("t{NN}", trial_id).replace("S{NNN}", session_id);
     if let Some(t) = title {
@@ -164,7 +164,7 @@ fn render_stub(tpl: &str, trial_id: &str, session_id: &str, title: Option<&str>)
 }
 
 /// stub 삽입 위치: 구 로그(≤ v2.19 템플릿)에 `## 다음 세션 후보` 헤딩이 있으면 그 직전(그 앞 trial 구분과 동일한
-/// `---` 경계 유지 — 하위호환), 없으면(v2.20 템플릿 기본) EOF에 `---` 구분과 함께 append. 기존 본문 불변(순수).
+/// `---` 경계 유지: 하위호환), 없으면(v2.20 템플릿 기본) EOF에 `---` 구분과 함께 append. 기존 본문 불변(순수).
 pub fn insert_trial(content: &str, stub: &str) -> String {
     let stub = stub.trim_end_matches('\n');
     // `## 다음 세션 후보` 헤딩 라인의 시작 바이트 탐색
@@ -182,7 +182,7 @@ pub fn insert_trial(content: &str, stub: &str) -> String {
         Some(h) => format!("{}{}\n\n---\n\n{}", &content[..h], stub, &content[h..]),
         None => {
             let trimmed = content.trim_end_matches('\n');
-            // 헤더만 있는 로그(v2.22 — 템플릿 t01 stub 제거): 규범 주석 뒤에 바로 t01 (구분선 중복 방지)
+            // 헤더만 있는 로그(v2.22: 템플릿 t01 stub 제거): 규범 주석 뒤에 바로 t01 (구분선 중복 방지)
             if trimmed.ends_with("---") || trial_numbers(content).is_empty() {
                 format!("{trimmed}\n\n{stub}\n")
             } else {

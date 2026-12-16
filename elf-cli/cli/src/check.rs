@@ -1,11 +1,11 @@
-//! `elf check [version|setup|files|logs]` — 진단 통합 (구 `doctor`, `status`, `validate`). **읽기전용** — 단 logs 범위는
+//! `elf check [version|setup|files|logs]`: 진단 통합 (구 `doctor`, `status`, `validate`). **읽기전용**: 단 logs 범위는
 //! 폴더 한 단계 차이로 깨진 링크와 생성 파일 표 경로를 고쳐 쓰고 고친 것을 출력(v3.7 S056, `.elf/config.json` `fix_links`).
 //!
 //! 범위: version = CLI와 프로젝트 manifest, 판정 한 줄(S044 t41) / setup = git과 훅, autoread, experimental /
 //! files = ELF 관리 파일, `.elf` 기록,
 //! overlay, AGENTS 연결, tsa / logs = 세션 로그, Registry, figure embed. 기존 검사 함수를 재사용해
-//! 판정은 바꾸지 않고 범위로 묶기만 한다. 판정 = issue(종료 4), warn, ok, info, fixed(고쳐 씀 — 요약에도 표시).
-//! 범위마다 적용 가능 여부를 따로 판정 — `.elf/`가 없으면 files, `2_Log/`가 없으면 logs를 건너뜀
+//! 판정은 바꾸지 않고 범위로 묶기만 한다. 판정 = issue(종료 4), warn, ok, info, fixed(고쳐 씀: 요약에도 표시).
+//! 범위마다 적용 가능 여부를 따로 판정: `.elf/`가 없으면 files, `2_Log/`가 없으면 logs를 건너뜀
 //! (로그만 쓰는 폴더에서도 logs 검사는 동작해야 함).
 
 use std::path::Path;
@@ -37,7 +37,7 @@ pub enum Level {
     Info,
     Warn,
     Issue,
-    /// 고쳐 씀(v3.7 S056) — 문제는 아니지만 바뀐 파일이 있으므로 요약에도 표시
+    /// 고쳐 씀(v3.7 S056): 문제는 아니지만 바뀐 파일이 있으므로 요약에도 표시
     Fixed,
 }
 
@@ -78,7 +78,7 @@ impl Item {
 pub struct ScopeReport {
     pub scope: Scope,
     pub items: Vec<Item>,
-    /// 적용 불가 사유(`.elf/` 없음 등) — Some이면 검사하지 않음
+    /// 적용 불가 사유(`.elf/` 없음 등): Some이면 검사하지 않음
     pub skipped: Option<String>,
 }
 
@@ -125,7 +125,7 @@ fn run_version(cwd: &Path, env: &doctor::DoctorEnv) -> ScopeReport {
     if env.receipt_present {
         r.items.push(Item::new(Level::Ok, "install receipt: found (installed by the installer)"));
     } else {
-        r.items.push(Item::new(Level::Info, "install receipt: absent (dev or manual build) — `elf self update` still works through the version store"));
+        r.items.push(Item::new(Level::Info, "install receipt: absent (dev or manual build): `elf self update` still works through the version store"));
     }
     // 판별 폴더(v3.9 S059): 기본 판, 실행기, 보관된 판 수
     if let Some(me) = pin::parse(&env.version) {
@@ -136,7 +136,7 @@ fn run_version(cwd: &Path, env: &doctor::DoctorEnv) -> ScopeReport {
             .unwrap_or_else(|| "none at ~/.elf/bin (running a build directly)".into());
         r.items.push(Item::new(
             Level::Info,
-            format!("versions: default {cur}, launcher {launcher}, {} stored — each project runs its own line's version", store::installed().len()),
+            format!("versions: default {cur}, launcher {launcher}, {} stored; each project runs its own line's version", store::installed().len()),
         ));
     }
     let root = update::find_project_root(cwd);
@@ -148,13 +148,13 @@ fn run_version(cwd: &Path, env: &doctor::DoctorEnv) -> ScopeReport {
     };
     match &v {
         version::Verdict::Earlier(_) => {
-            r.items.push(Item::new(Level::Info, "project manifest: .elf/manifest.json — earlier format (schema 1)"))
+            r.items.push(Item::new(Level::Info, "project manifest: .elf/manifest.json; earlier format (schema 1)"))
         }
         version::Verdict::Same(p) | version::Verdict::Older(p) | version::Verdict::Newer(p) => {
-            r.items.push(Item::new(Level::Info, format!("project manifest: .elf/manifest.json — schema 2, elf_version {p}")))
+            r.items.push(Item::new(Level::Info, format!("project manifest: .elf/manifest.json; schema 2, elf_version {p}")))
         }
         version::Verdict::NewerSchema(s) => {
-            r.items.push(Item::new(Level::Info, format!("project manifest: .elf/manifest.json — schema {s} (newer than this CLI)")))
+            r.items.push(Item::new(Level::Info, format!("project manifest: .elf/manifest.json; schema {s} (newer than this CLI)")))
         }
         _ => {}
     }
@@ -173,16 +173,16 @@ fn run_version(cwd: &Path, env: &doctor::DoctorEnv) -> ScopeReport {
     }
     // 버전 보관소(v3.0 S044 t58, 읽기만): 위치와 개수, 고정값 줄을 실행할 파일
     let stored = store::installed();
-    let dir = store::versions_dir().map(|d| store::shown(&d)).unwrap_or_else(|| "(no home folder — set ELF_HOME)".into());
-    r.items.push(Item::new(Level::Info, format!("version store: {dir} — {} version(s)", stored.len())));
+    let dir = store::versions_dir().map(|d| store::shown(&d)).unwrap_or_else(|| "(no home folder; set ELF_HOME)".into());
+    r.items.push(Item::new(Level::Info, format!("version store: {dir}: {} version(s)", stored.len())));
     if let Some((_, p)) = &pinned {
         let l = p.line;
         if pin::parse(&env.version).map(|v| v.line()) == Some(l) {
             r.items.push(Item::new(Level::Ok, format!("line {l}: this CLI runs the commands here")));
         } else {
             match store::newest_installed(l) {
-                Some((v, _)) => r.items.push(Item::new(Level::Ok, format!("line {l}: {v} in the version store — commands here run with it (`self`, `init`, `update`, `check version` stay with this CLI)"))),
-                None => r.items.push(Item::new(Level::Info, format!("line {l}: not in the version store — the first command here installs it (or `elf self install {l}`)"))),
+                Some((v, _)) => r.items.push(Item::new(Level::Ok, format!("line {l}: {v} in the version store; commands here run with it (`self`, `init`, `update`, `check version` stay with this CLI)"))),
+                None => r.items.push(Item::new(Level::Info, format!("line {l}: not in the version store; the first command here installs it (or `elf self install {l}`)"))),
             }
         }
     }
@@ -210,7 +210,7 @@ fn run_files(cwd: &Path, env: &doctor::DoctorEnv) -> ScopeReport {
         return r;
     };
     push_doctor(&mut r, doctor::files_checks(&root, env));
-    // 관리 파일 상태 — 갱신 대기와 충돌 = issue(구 `status --check` 기준), 버전과 tsa 줄은 위 검사가 보고
+    // 관리 파일 상태: 갱신 대기와 충돌 = issue(구 `status --check` 기준), 버전과 tsa 줄은 위 검사가 보고
     match status::run_status_parts(&root, false) {
         Ok(s) => {
             for (kind, line) in s.kinds.iter().zip(s.lines) {
@@ -232,7 +232,7 @@ fn run_files(cwd: &Path, env: &doctor::DoctorEnv) -> ScopeReport {
 
 fn run_logs(cwd: &Path) -> ScopeReport {
     let mut r = ScopeReport::new(Scope::Logs);
-    // qa preset(v3.8 S057): 세션 로그 대신 번들 검사 — 같은 명령, 범위를 넓힘
+    // qa preset(v3.8 S057): 세션 로그 대신 번들 검사: 같은 명령, 범위를 넓힘
     if let Some(root) = update::find_project_root(cwd)
         && crate::qa::is_qa(&root)
     {

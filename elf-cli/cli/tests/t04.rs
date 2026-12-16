@@ -63,7 +63,7 @@ fn fresh_project_update_is_idempotent() {
     );
 }
 
-// ── preset 계보 (S026 — qa/general 프로젝트를 연구 manifest로 덮어쓰던 버그의 회귀 게이트) ──
+// ── preset 계보 (S026: qa/general 프로젝트를 연구 manifest로 덮어쓰던 버그의 회귀 게이트) ──
 
 fn new_project_preset(tmp: &Path, name: &str, preset: &str) -> PathBuf {
     run_init(
@@ -80,7 +80,7 @@ fn new_project_preset(tmp: &Path, name: &str, preset: &str) -> PathBuf {
     .unwrap()
 }
 
-/// 재조작 헬퍼: config.json의 preset 값을 교체(Some) 또는 제거(None — pre-S026 init 재현)
+/// 재조작 헬퍼: config.json의 preset 값을 교체(Some) 또는 제거(None: pre-S026 init 재현)
 fn set_config_preset(root: &Path, preset: Option<&str>) {
     let p = root.join(".elf/config.json");
     let mut v: serde_json::Value = serde_json::from_str(&fs::read_to_string(&p).unwrap()).unwrap();
@@ -214,7 +214,7 @@ fn legacy_config_without_preset_is_inferred_and_healed() {
 
 #[test]
 fn preset_mismatch_refuses_update_untouched() {
-    // config 오선언(연구 preset)인데 stamp는 qa — 이종 manifest 계획을 진입 시점에 거부, 트리 무변경
+    // config 오선언(연구 preset)인데 stamp는 qa: 이종 manifest 계획을 진입 시점에 거부, 트리 무변경
     let tmp = tempdir().unwrap();
     let root = new_project_preset(tmp.path(), "Q", "qa");
     set_config_preset(&root, Some("full"));
@@ -234,13 +234,13 @@ fn preset_mismatch_refuses_update_untouched() {
     assert!(!root.join(".elf/managed/EliRule.md").exists());
 }
 
-// ── pre-2.15 잔재 안내 (S024 t09 — 감지+안내만, 비접촉) ──────
+// ── pre-2.15 잔재 안내 (S024 t09: 감지+안내만, 비접촉) ──────
 
 #[test]
 fn pre215_leftovers_warn_but_are_left_untouched() {
     let tmp = tempdir().unwrap();
     let root = new_project(tmp.path(), "P");
-    // 현행 배치(.elf/managed/에 정본) + 0_Meta에 구 규칙 사본 잔존 — 구버전 폴더를 제자리 도입한 뒤의 상태
+    // 현행 배치(.elf/managed/에 정본) + 0_Meta에 구 규칙 사본 잔존: 구버전 폴더를 제자리 도입한 뒤의 상태
     fs::write(root.join("0_Meta/EliRule.md"), b"legacy leftover
 ").unwrap();
     fs::write(root.join("0_Meta/LLMcliche.md"), b"legacy leftover
@@ -270,7 +270,7 @@ fn pre215_leftovers_warn_but_are_left_untouched() {
     assert!(files.items.iter().any(|i| i.text.starts_with("0_Meta: old rule copies remain")), "{:?}", files.items);
 }
 
-/// 구 배치(.elf/managed/ 정본 없음): update가 `0_Meta/`의 규칙을 `.elf/managed/`로 옮김(v3.0.2 — v2.15.1 우회 안내 없음).
+/// 구 배치(.elf/managed/ 정본 없음): update가 `0_Meta/`의 규칙을 `.elf/managed/`로 옮김(v3.0.2: v2.15.1 우회 안내 없음).
 /// stamp에 없고 지문도 모르는 내용 = 고친 것으로 보고 옮긴 뒤 `.elf-new`.
 #[test]
 fn legacy_layout_rules_move_to_managed() {
@@ -290,7 +290,7 @@ fn legacy_layout_rules_move_to_managed() {
 
 #[test]
 fn project_rule_in_0meta_is_not_flagged_as_leftover() {
-    // 0_Meta/ProjectRule.md는 user tier(정당 상주) — 잔재 감지 대상 아님
+    // 0_Meta/ProjectRule.md는 user tier(정당 상주): 잔재 감지 대상 아님
     let tmp = tempdir().unwrap();
     let root = new_project(tmp.path(), "P");
     assert!(root.join("0_Meta/ProjectRule.md").is_file(), "user tier 전제");
@@ -385,7 +385,7 @@ fn user_tier_and_instance_are_never_touched() {
 fn hybrid_clean_block_is_replaced_and_user_area_preserved() {
     let tmp = tempdir().unwrap();
     let root = new_project(tmp.path(), "P");
-    // 연출: 배포본이 구버전 블록이었다고 가정 — baseline, 현재 파일 모두 구블록 + 사용자 규칙
+    // 연출: 배포본이 구버전 블록이었다고 가정: baseline, 현재 파일 모두 구블록 + 사용자 규칙
     let old_template = format!("{MARKER_START}\nold-rule/\n{MARKER_END}\n");
     let current = format!("{old_template}\n# user rules\nmy_data/\n");
     fs::write(root.join(".gitignore"), &current).unwrap();
@@ -520,16 +520,16 @@ fn git_unborn_repo_warns_missing_baseline() {
         .arg("-C").arg(&root).arg("init").output()
         .map(|o| o.status.success()).unwrap_or(false);
     if !git_ok {
-        eprintln!("git unavailable — skipping");
+        eprintln!("git unavailable; skipping");
         return;
     }
-    // git init 직후 = 커밋 0(unborn HEAD) — 롤백 기준 부재 경고 (S021 t15).
+    // git init 직후 = 커밋 0(unborn HEAD): 롤백 기준 부재 경고 (S021 t15).
     // untracked-only 무경고, 추적 변경 혼합 경고의 전체 분기는 tests/trial.rs 참조.
     let report = run_update(&root, &plain()).unwrap();
     assert!(report.lines.iter().any(|l| l.contains("no git commit yet")), "{:?}", report.lines);
 }
 
-// ── preset 표시와 정규화 (v2.27.1 — 미지정 연구 preset = full) ───────────────
+// ── preset 표시와 정규화 (v2.27.1: 미지정 연구 preset = full) ───────────────
 
 #[test]
 fn research_lineage_name_in_config_is_recorded_as_full() {
@@ -554,7 +554,7 @@ fn inferred_research_preset_is_recorded_as_full() {
     let root = new_project_preset(tmp.path(), "R2", "minimal");
     set_config_preset(&root, None);
     let r = run_update(&root, &plain()).unwrap();
-    assert!(r.lines.iter().any(|l| l.contains("preset: full (inferred from stamp — recorded")), "{:?}", r.lines);
+    assert!(r.lines.iter().any(|l| l.contains("preset: full (inferred from stamp; recorded")), "{:?}", r.lines);
     let v: serde_json::Value =
         serde_json::from_str(&fs::read_to_string(root.join(".elf/config.json")).unwrap()).unwrap();
     assert_eq!(v["preset"], "full");

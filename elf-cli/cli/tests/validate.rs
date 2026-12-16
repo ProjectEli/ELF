@@ -1,4 +1,4 @@
-//! `elf check logs` 통합 — 구조 개편(P022): 헤더 형식, status별 값, 번호, 링크, figure embed, Registry.md, 이전 형식.
+//! `elf check logs` 통합: 구조 개편(P022): 헤더 형식, status별 값, 번호, 링크, figure embed, Registry.md, 이전 형식.
 
 use elf_cli::init::{InitOptions, run_init};
 use elf_cli::session::{SessionNewOptions, run_session_new};
@@ -68,7 +68,7 @@ fn malformed_name_issue_and_gap_warnings_and_ongoing_count_info() {
     let (_, _, l) = lines(&root);
     assert!(l.contains("issue: malformed session log name: 2_Log/S/S201-a_log.md"), "{l}");
     assert!(l.contains("warn: gap in session numbering: S002 missing"), "{l}");
-    // 병렬 세션 허용(v3.2) — 경고가 아니라 정보
+    // 병렬 세션 허용(v3.2): 경고가 아니라 정보
     assert!(l.contains("info: 2 ongoing sessions (S001, S003)") && !l.contains("multiple active"), "{l}");
     assert!(l.contains("Registry.md differs from the log headers"), "S003 placed by hand: {l}");
 }
@@ -121,7 +121,7 @@ fn earlier_layout_is_one_issue_pointing_to_update() {
     assert!(r.lines[0].contains("earlier log layout") && r.lines[0].contains("elf update"));
 }
 
-/// 완료 로그의 헤더 값은 닫는 때만 검사(v3.2, SOMG 제안 E2) — check logs는 conclusion 빔, 3.10 이전 로그의 handoff 미완료를 경고하지 않음.
+/// 완료 로그의 헤더 값은 닫는 때만 검사(v3.2, SOMG 제안 E2): check logs는 conclusion 빔, 3.10 이전 로그의 handoff 미완료를 경고하지 않음.
 #[test]
 fn complete_log_header_values_are_not_rechecked() {
     let tmp = tempdir().unwrap();

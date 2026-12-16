@@ -1,9 +1,9 @@
-//! [동결] ELF v2.27.4 `session.rs` — 이관 전(이전 형식) 저장소 전용 호환 모듈(v2.28.1, S044 t50).
+//! [동결] ELF v2.27.4 `session.rs`: 이관 전(이전 형식) 저장소 전용 호환 모듈(v2.28.1, S044 t50).
 //! 경로 치환 외 수정 금지(버그 수정만). 이전 형식 저장소 이관이 끝나면 제거(예정 2.30).
 //!
-//! `elf session new` / (t02) `session close` — 세션 수명주기 (P012 t01, t02).
+//! `elf session new` / (t02) `session close`: 세션 수명주기 (P012 t01, t02).
 //!
-//! Registry TSV 파서는 t04 validate와 공용 — **위치 기반(6열) 결정론 파싱**.
+//! Registry TSV 파서는 t04 validate와 공용: **위치 기반(6열) 결정론 파싱**.
 //! 파싱 불가(열수, 세션ID 형식)는 **자동 수정하지 않고 escalation**(exit 5)으로 상위 LLM 에이전트에 위임
 //! (P012 §0.1: 결정론 도구=게이트, 판단, 수리=에이전트. 무손실 원칙).
 
@@ -15,13 +15,13 @@ use std::path::{Path, PathBuf};
 use crate::legacy::embed;
 
 pub const REGISTRY_REL: &str = "2_Log/Wiki/Session_Registry.tsv";
-/// 세션 로그가 놓이는 위치(상태 폴더) — 루트(진행 중), Archive(종료), Deprecated(폐기). 번호 스캔, 정합 검사가 공유.
+/// 세션 로그가 놓이는 위치(상태 폴더): 루트(진행 중), Archive(종료), Deprecated(폐기). 번호 스캔, 정합 검사가 공유.
 pub const LOG_DIRS: [&str; 3] = ["2_Log", "2_Log/Archive", "2_Log/Deprecated"];
 pub const REGISTRY_COLS: usize = 6;
 const ACTION_FIX_REGISTRY: &str =
     "표시된 행을 스키마에 맞게 수정 후 명령 재실행 (이 도구는 Registry를 자동 수정하지 않음)";
 
-/// 판단 개입 필요 — 상위 LLM 에이전트 위임 신호 (P012 §0.1, exit 5).
+/// 판단 개입 필요: 상위 LLM 에이전트 위임 신호 (P012 §0.1, exit 5).
 /// stderr에 자가완결 보고 + `agent-action:` 고정 마커 출력(에이전트가 패턴 인식해 수리, 재실행).
 #[derive(Debug, PartialEq, Eq)]
 pub struct Escalation {
@@ -45,7 +45,7 @@ impl std::fmt::Display for Escalation {
         if !self.raw.is_empty() {
             writeln!(f, "  raw:      {}", self.raw)?;
         }
-        // 'agent-action:' 은 column 0 고정 마커 — grep/패턴 계약
+        // 'agent-action:' 은 column 0 고정 마커: grep/패턴 계약
         write!(f, "agent-action: {}", self.action)
     }
 }
@@ -62,7 +62,7 @@ pub struct RegistryRow {
 }
 
 /// Registry TSV → 행 목록. 헤더(`Session\t…`), 빈 줄 skip. 6열 아니거나 세션ID가 S### 아니면 escalation.
-/// (Err은 박싱 — Escalation 구조가 커 result_large_err 회피)
+/// (Err은 박싱: Escalation 구조가 커 result_large_err 회피)
 pub fn parse_registry(text: &str) -> Result<Vec<RegistryRow>, Box<Escalation>> {
     let mut rows = Vec::new();
     for (i, line) in text.lines().enumerate() {
@@ -155,7 +155,7 @@ pub fn number_warnings(log_nums: &[u32], reg_nums: &[u32]) -> Vec<String> {
 
 pub struct SessionNewOptions {
     pub title: String,
-    /// YYYY-MM-DD — 주입형(테스트 결정성; main이 오늘 날짜 주입)
+    /// YYYY-MM-DD: 주입형(테스트 결정성; main이 오늘 날짜 주입)
     pub date: String,
 }
 
@@ -169,17 +169,17 @@ pub struct SessionNewResult {
 #[derive(Debug)]
 pub enum SessionError {
     Escalation(Box<Escalation>),
-    /// 계산된 로그 파일이 이미 존재 — refuse (exit 3)
+    /// 계산된 로그 파일이 이미 존재: refuse (exit 3)
     Exists(String),
-    /// 제목에 탭(TSV 파탄) — refuse
+    /// 제목에 탭(TSV 파탄): refuse
     BadTitle(String),
     /// close: 닫을 활성 세션 없음
     NoOpenSession,
-    /// close: 활성 세션 다수 — 명시 필요
+    /// close: 활성 세션 다수: 명시 필요
     MultipleOpen(Vec<String>),
     /// close: 지정 세션 없음
     NotFound(String),
-    /// trial new `--from`: 본문 검사 실패 — 덧붙이지 않은 이유 목록 (refuse, exit 3)
+    /// trial new `--from`: 본문 검사 실패: 덧붙이지 않은 이유 목록 (refuse, exit 3)
     Rejected(Vec<String>),
     Io(io::Error),
 }
@@ -190,7 +190,7 @@ impl From<io::Error> for SessionError {
     }
 }
 
-/// 세션 기록이 이미 있는가 — `LOG_DIRS`의 S###_log.md 또는 Registry 데이터 행(제자리 init의 S001 생성 판정).
+/// 세션 기록이 이미 있는가: `LOG_DIRS`의 S###_log.md 또는 Registry 데이터 행(제자리 init의 S001 생성 판정).
 pub fn has_session_records(root: &Path) -> bool {
     if !scan_log_numbers(root).is_empty() {
         return true;
@@ -200,7 +200,7 @@ pub fn has_session_records(root: &Path) -> bool {
         .unwrap_or(false)
 }
 
-/// `LOG_DIRS`(루트, Archive, Deprecated)의 S###_log.md 번호 수집 — 부분 폐기 파일(`*.partial.md`)은 이름이 달라 제외.
+/// `LOG_DIRS`(루트, Archive, Deprecated)의 S###_log.md 번호 수집: 부분 폐기 파일(`*.partial.md`)은 이름이 달라 제외.
 fn scan_log_numbers(root: &Path) -> Vec<u32> {
     let mut nums = Vec::new();
     for dir in LOG_DIRS {
@@ -235,7 +235,7 @@ pub fn run_session_new(root: &Path, opts: &SessionNewOptions) -> Result<SessionN
     let reg_text = fs::read_to_string(&reg_path).unwrap_or_default();
 
     // 세션 번호의 정본 = 로그 파일 index(2_Log/ + Archive/의 S###_log.md). Registry는 부차.
-    // Registry 파싱은 번호 할당의 전제조건이 아니다 — 파싱 실패(merge 충돌 마커 등)해도
+    // Registry 파싱은 번호 할당의 전제조건이 아니다: 파싱 실패(merge 충돌 마커 등)해도
     // 파일 index로 번호를 낸다(멀티에이전트 Registry 손상 내성, S030). 실패는 경고로 노출하고
     // 새 행은 raw append(손상부 보존, 데이터 무손실) → `elf check logs`로 복구.
     let log_nums = scan_log_numbers(root);
@@ -260,7 +260,7 @@ pub fn run_session_new(root: &Path, opts: &SessionNewOptions) -> Result<SessionN
         .expect("sessionTemplate embedded (gated by tests)");
 
     // 원자적 번호 할당 (§12.13 ①-a): `create_new`(O_EXCL/CREATE_NEW) 성공 = 그 번호의 유일
-    // 소유 확정 — "체크 후 쓰기"의 TOCTOU를 "쓰기가 곧 체크"로 소거. AlreadyExists = 다른
+    // 소유 확정: "체크 후 쓰기"의 TOCTOU를 "쓰기가 곧 체크"로 소거. AlreadyExists = 다른
     // 프로세스 선점 → 재스캔, 재시도(선점 파일이 스캔에 잡혀 다음 번호로 전진). 파일 존재 =
     // 번호 예약(파일 index 정본 원리의 쓰기 측). 상한은 병렬 현실 규모를 크게 넘는 여유값.
     let mut nums = [log_nums.as_slice(), reg_nums.as_slice()].concat();
@@ -282,7 +282,7 @@ pub fn run_session_new(root: &Path, opts: &SessionNewOptions) -> Result<SessionN
         )));
     };
 
-    // 템플릿 렌더 (managed sessionTemplate — embed 정본)
+    // 템플릿 렌더 (managed sessionTemplate: embed 정본)
     let content = tpl
         .replace("S{NNN}", &id)
         .replace("YYYY-MM-DD", &opts.date)
@@ -290,10 +290,10 @@ pub fn run_session_new(root: &Path, opts: &SessionNewOptions) -> Result<SessionN
     file.write_all(content.as_bytes())?;
     drop(file);
 
-    // Registry 행 append (§12.13 ①-b): 전체 rewrite 폐지 — 신규 행 추가는 본질이 append라
+    // Registry 행 append (§12.13 ①-b): 전체 rewrite 폐지: 신규 행 추가는 본질이 append라
     // O_APPEND(원자적 tail 쓰기, 단일 write 행은 로컬 FS에서 인터리브 없음)로 동시 lost update
     // 소거. 극초기 동시 생성의 헤더 중복은 파서가 헤더 행을 무조건 skip하므로 무해. 행 순서는
-    // 완료순(번호순과 다를 수 있음) — 파서, validate는 행 단위라 무관(Registry = flat 인덱스).
+    // 완료순(번호순과 다를 수 있음): 파서, validate는 행 단위라 무관(Registry = flat 인덱스).
     let mut row = String::new();
     if reg_text.is_empty() {
         row.push_str(registry_header());
@@ -312,7 +312,7 @@ pub fn run_session_new(root: &Path, opts: &SessionNewOptions) -> Result<SessionN
 //
 // 세션 로그 헤더(첫 h1 뒤 첫 `>` 블록)의 각 줄(마지막 제외) 끝에 CommonMark hard break(`\`).
 // Discord 미리보기 등 strict 렌더러에서 6개 메타 항목이 한 줄로 합쳐지는 것 방지(LogConvention §2).
-// 멱등 — 이미 `\`면 건드리지 않음. 다른 `>` 블록, 본문 불변.
+// 멱등: 이미 `\`면 건드리지 않음. 다른 `>` 블록, 본문 불변.
 
 /// 변경 시 보정된 전체 문자열, 변경 없으면 None.
 pub fn fix_session_header(content: &str) -> Option<String> {
@@ -423,7 +423,7 @@ pub fn header_handoff(content: &str) -> Option<String> {
 }
 
 /// Handoff 3파트 중 미완료 파트의 잔존 내용 (S021 t13 #3, t17 경계 강화).
-/// 파트 경계 = **`;` 직후(공백 허용) 라벨**(`미완료`/`pending`, `참조`/`refs`)이 오는 위치만 —
+/// 파트 경계 = **`;` 직후(공백 허용) 라벨**(`미완료`/`pending`, `참조`/`refs`)이 오는 위치만:
 /// 위치 기반 split이 아니라서 파트 내용 속 `;`(라벨 비동반)와 본문 속 라벨 단어(`;` 비동반)가
 /// 모두 무해(v2.3 원설계 "`;`=파트 경계 전용" 복원과 쌍). 라벨 경계 부재 = 판정 보류(None).
 pub fn handoff_pending(handoff: &str) -> Option<String> {
@@ -507,8 +507,8 @@ fn registry_mark_closed(reg_text: &str, target: &str) -> String {
 
 /// 로그가 `2_Log/` → `2_Log/Archive/`로 **한 단계 깊어질** 때, **`../`로 시작하는**(= 2_Log 밖
 /// 고정 대상을 가리키는) 상대 링크에만 `../`를 1개 prepend해 동일 대상을 유지. 변경 없으면 None.
-/// bare same-dir 링크(`](S###_log.md)` 형제 로그 — 함께 이동), 산문 속 `](...)` 오탐은 자동 회피.
-/// (prefix폐지 "단순 이동"이 누락한 상대링크 깊이 보정 — close 전용.)
+/// bare same-dir 링크(`](S###_log.md)` 형제 로그: 함께 이동), 산문 속 `](...)` 오탐은 자동 회피.
+/// (prefix폐지 "단순 이동"이 누락한 상대링크 깊이 보정: close 전용.)
 pub fn deepen_relative_links(content: &str) -> Option<String> {
     let b = content.as_bytes();
     let mut out = String::with_capacity(content.len() + 64);
@@ -560,7 +560,7 @@ fn deepen_link_target(raw: &str) -> Option<String> {
 
 pub struct CloseOptions {
     pub id: Option<String>,
-    /// 호환용 — v2.20부터 무효과. 구 `## 다음 세션 후보` 미작성 refuse 게이트(≤ v2.19)의 우회 플래그였음.
+    /// 호환용: v2.20부터 무효과. 구 `## 다음 세션 후보` 미작성 refuse 게이트(≤ v2.19)의 우회 플래그였음.
     pub force: bool,
 }
 
@@ -568,7 +568,7 @@ pub struct CloseOptions {
 pub struct CloseResult {
     pub id: String,
     pub archived_to: String,
-    /// 비차단 경고 (Handoff 미완료 잔존 등 — S013 강제→보조)
+    /// 비차단 경고 (Handoff 미완료 잔존 등: S013 강제→보조)
     pub warnings: Vec<String>,
 }
 
@@ -616,8 +616,8 @@ pub fn run_session_close(root: &Path, opts: &CloseOptions) -> Result<CloseResult
     }
     let content = fs::read_to_string(&log_path)?;
 
-    // Handoff 미완료 잔존 경고 (비차단 — LogConvention §5.2: 소거 또는 Registry key finding, Planning 문서로 이관).
-    // 구 `## 다음 세션 후보` 게이트(≤ v2.19, MissingNextSection refuse)는 v2.20에서 제거 — 절은 비권장(off), 기존 로그의 절은 유효.
+    // Handoff 미완료 잔존 경고 (비차단: LogConvention §5.2: 소거 또는 Registry key finding, Planning 문서로 이관).
+    // 구 `## 다음 세션 후보` 게이트(≤ v2.19, MissingNextSection refuse)는 v2.20에서 제거: 절은 비권장(off), 기존 로그의 절은 유효.
     let mut warnings = Vec::new();
     if let Some(pending) = header_handoff(&content).as_deref().and_then(handoff_pending) {
         warnings.push(format!(
@@ -625,13 +625,13 @@ pub fn run_session_close(root: &Path, opts: &CloseOptions) -> Result<CloseResult
         ));
     }
 
-    // close 전 자동 validate — **닫는 세션 스코프**의 발견만 보고 (비차단, S027 #7).
+    // close 전 자동 validate: **닫는 세션 스코프**의 발견만 보고 (비차단, S027 #7).
     // Archive 이동 후에는 구조 검사 범위에서 빠지므로 close 직전이 마지막 검증 기회.
     // 스코프 필터 = 전역, 타 세션 경고(소급 면제분 포함)가 close 절차에 섞이지 않게 함.
-    // validate 자체가 실패(레지스트리 escalation 등)해도 close는 진행 — 그 문제는 별도 명령이 보고.
+    // validate 자체가 실패(레지스트리 escalation 등)해도 close는 진행: 그 문제는 별도 명령이 보고.
     if let Ok(v) = crate::legacy::validate::run_validate(root) {
         // 라인 형식 2종 커버: 구조 경고 = "S###_log.md: …" / figure-embed 경고 = "S###: figure …"
-        // — 세션 표지는 (issue:/warn: 접두 뒤) 라인 머리에 옴. **접두 매칭**으로 본문 인용의
+        //: 세션 표지는 (issue:/warn: 접두 뒤) 라인 머리에 옴. **접두 매칭**으로 본문 인용의
         // 오귀속(예: 타 로그의 broken cross-ref 대상 경로에 이 세션 파일명 등장)을 배제.
         let by_file = format!("{target}_log.md");
         let by_id = format!("{target}:");
@@ -714,12 +714,12 @@ mod tests {
 
     #[test]
     fn handoff_pending_immune_to_semicolon_and_label_in_content() {
-        // t17 충돌 클래스 ①: 상태 파트 내 `;`(라벨 비동반) — 위치 기반이면 "B 결정"으로 오인
+        // t17 충돌 클래스 ①: 상태 파트 내 `;`(라벨 비동반): 위치 기반이면 "B 결정"으로 오인
         assert_eq!(
             handoff_pending("A 확정; B 결정; 미완료 = X; 참조 t1").as_deref(),
             Some("X")
         );
-        // t17 충돌 클래스 ②: 상태 파트에 라벨 단어 등장(`;` 비동반) — 라벨 단독 anchor면 오인
+        // t17 충돌 클래스 ②: 상태 파트에 라벨 단어 등장(`;` 비동반): 라벨 단독 anchor면 오인
         assert_eq!(handoff_pending("Handoff 미완료 소거 규약 반영 완료; -; 참조 t14"), None);
         // 미완료 파트 내용에 `;`가 없고 참조 라벨 경계로 정확 종료
         assert_eq!(

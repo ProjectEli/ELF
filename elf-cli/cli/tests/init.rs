@@ -54,7 +54,7 @@ fn managed_and_hybrid_are_byte_identical_to_embed() {
     let o = opts("P2");
     let target = run_init(tmp.path(), &o).unwrap();
 
-    // 배포된 lang view 기준 (ko = base만; en companion은 ko 프로젝트에 미배포) — P016
+    // 배포된 lang view 기준 (ko = base만; en companion은 ko 프로젝트에 미배포): P016
     for e in &manifest::embedded().for_lang(&o.lang).files {
         if e.tier == manifest::Tier::User {
             continue;
@@ -154,7 +154,7 @@ fn hangul_files(root: &std::path::Path) -> Vec<String> {
     out
 }
 
-/// P022: init은 세션을 만들지 않음 — 첫 세션은 `elf session new --goal`(목표 필수). 빈 Registry.md만 생성.
+/// P022: init은 세션을 만들지 않음: 첫 세션은 `elf session new --goal`(목표 필수). 빈 Registry.md만 생성.
 #[test]
 fn init_creates_no_session_and_empty_registry() {
     let tmp = tempdir().unwrap();
@@ -179,7 +179,7 @@ fn elf_control_plane_written() {
     assert_eq!(config["preset"], "full", "계보 정체성 영속화 (S026)");
     assert_eq!(config["created"], "2026-06-12");
 
-    // 버전 = manifest elf_version(schema 2) — `.elf/version` 없음 (P022 §8)
+    // 버전 = manifest elf_version(schema 2): `.elf/version` 없음 (P022 §8)
     assert!(!target.join(".elf/version").exists());
     let stamp_text = std::fs::read_to_string(target.join(".elf/manifest.json")).unwrap();
     assert_eq!(stamp_text, manifest::project_json(manifest::Kind::Research));
@@ -227,19 +227,19 @@ fn qa_preset_creates_question_archive_and_skips_research() {
     o.preset = "qa".into();
     let target = run_init(tmp.path(), &o).unwrap();
 
-    // qa 유형 콘텐츠 — 규칙 정본 = 루트 AGENTS.md(3.6부터 CLAUDE.md 없음), 프로젝트 규칙 = 0_Meta/ProjectRule.md
+    // qa 유형 콘텐츠: 규칙 정본 = 루트 AGENTS.md(3.6부터 CLAUDE.md 없음), 프로젝트 규칙 = 0_Meta/ProjectRule.md
     assert!(target.join("AGENTS.md").is_file() && !target.join("CLAUDE.md").exists());
     assert!(target.join(".elf/managed/templates/bundle_template.md").is_file());
-    // 0_Meta는 사용자 소유 규칙 파일 1개만(v2.27 — 연구 전용 파일 없음)
+    // 0_Meta는 사용자 소유 규칙 파일 1개만(v2.27: 연구 전용 파일 없음)
     let meta: Vec<_> = std::fs::read_dir(target.join("0_Meta")).unwrap().flatten().map(|e| e.file_name()).collect();
     assert_eq!(meta, vec![std::ffi::OsString::from("ProjectRule.md")], "qa 0_Meta = ProjectRule만");
-    // 기본 = 카테고리 0개 (수요 기반 생성 — CLAUDE.md 규약)
+    // 기본 = 카테고리 0개 (수요 기반 생성: CLAUDE.md 규약)
     assert!(!target.join("일상질문").exists(), "기본 qa는 사전 카테고리 없음");
     // user tier README 치환 (qa도 공용 user tier 경로)
     let readme = std::fs::read_to_string(target.join("README.md")).unwrap();
     assert!(readme.contains("MyQA") && !readme.contains("PLACEHOLDER_"));
 
-    // 연구 유형 격리 — 세션, 연구 managed 파일 미생성
+    // 연구 유형 격리: 세션, 연구 managed 파일 미생성
     assert!(!target.join("2_Log/S001_log.md").exists());
     assert!(!target.join(".elf/managed/EliRule.md").exists());
     assert!(!target.join(".elf/managed/LogConvention.md").exists());
@@ -254,7 +254,7 @@ fn qa_preset_creates_question_archive_and_skips_research() {
     let stamp = std::fs::read_to_string(target.join(".elf/manifest.json")).unwrap();
     assert_eq!(stamp, manifest::project_json(manifest::Kind::Qa));
     assert!(manifest::parse(&stamp).is_ok());
-    // 공용 spine — config/version 동일 + preset 정체성 기록 (S026)
+    // 공용 spine: config/version 동일 + preset 정체성 기록 (S026)
     let config: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(target.join(".elf/config.json")).unwrap())
             .unwrap();
@@ -276,7 +276,7 @@ fn qa_categories_flag_pre_creates_folders() {
     assert!(!target.join("LLMHowto").exists(), "미지정 카테고리는 미생성");
 }
 
-/// general preset은 v2.27에서 삭제(별칭 없음) — 미지 preset으로 거부.
+/// general preset은 v2.27에서 삭제(별칭 없음): 미지 preset으로 거부.
 #[test]
 fn general_preset_is_rejected_as_unknown() {
     let tmp = tempdir().unwrap();
@@ -330,7 +330,7 @@ fn unknown_preset_errors_with_valid_list() {
     }
 }
 
-// ── preset 이름 exp, sw (v2.26) — 구 이름 experimental, software는 CLI 숨김 별칭 ───
+// ── preset 이름 exp, sw (v2.26): 구 이름 experimental, software는 CLI 숨김 별칭 ───
 
 #[test]
 fn exp_and_sw_presets_create_main_module_plus_paper() {

@@ -1,4 +1,4 @@
-//! autoread: `elf autoread` — 컨텍스트 재구성 후 거버넌스 digest 재주입 (S031).
+//! autoread: `elf autoread`: 컨텍스트 재구성 후 거버넌스 digest 재주입 (S031).
 //! 불변식 검증 중심: 기본 켬(config 부재=on), 비파괴 병합(타 설정 보존, malformed refuse) ,
 //! 마커 수명주기(session_id 단위, 1회 주입, TTL gc), digest 정본 추출(AGENTS 절, 활성 상한, 절단) ,
 //! 훅 fail-open(disabled 침묵), update 훅 보장.
@@ -29,7 +29,7 @@ fn settings_path(root: &Path) -> PathBuf {
     root.join(".claude").join("settings.json")
 }
 
-/// 진행 중 세션 로그를 직접 배치 (YAML 헤더 — header.rs 형식). `text` = goal, t01 제목, t01 해석 첫 줄
+/// 진행 중 세션 로그를 직접 배치 (YAML 헤더: header.rs 형식). `text` = goal, t01 제목, t01 해석 첫 줄
 /// (v3.11 S066 t02: autoread는 헤더 handoff 대신 trial에서 읽은 상태를 보여 줌).
 fn write_active_log(root: &Path, num: u32, text: &str) {
     let id = format!("S{num:03}");
@@ -56,7 +56,7 @@ fn prompt_stdin(session_id: &str) -> String {
 fn config_absent_means_enabled_and_toggle_roundtrip() {
     let tmp = tempdir().unwrap();
     let root = new_project(tmp.path());
-    // init은 config에 autoread 키를 쓰지 않음 — 부재 = 켬 (default-on)
+    // init은 config에 autoread 키를 쓰지 않음: 부재 = 켬 (default-on)
     let cfg = fs::read_to_string(root.join(".elf/config.json")).unwrap();
     assert!(!cfg.contains("autoread"));
     assert!(autoread::is_enabled(&root));
@@ -138,10 +138,10 @@ fn session_start_marks_and_prompt_injects_exactly_once() {
     let tmp = tempdir().unwrap();
     let root = new_project(tmp.path());
     write_active_log(&root, 2, "state; 미완료 = X; 참조 t01");
-    // 3.6부터 CLAUDE.md를 배포하지 않음 — 사용자가 둔 CLAUDE.md가 import하는 경우를 만듦
+    // 3.6부터 CLAUDE.md를 배포하지 않음: 사용자가 둔 CLAUDE.md가 import하는 경우를 만듦
     fs::write(root.join("CLAUDE.md"), "@AGENTS.md\n").unwrap();
 
-    // compact 감지 → 마커 (stdout 없음 — #15174 우회: 기록만)
+    // compact 감지 → 마커 (stdout 없음: #15174 우회: 기록만)
     assert!(autoread::run_hook(&root, "session-start", &session_start_stdin("sid-1", "compact")).is_none());
     // 다음 프롬프트 → digest 주입 1회
     let digest = autoread::run_hook(&root, "prompt", &prompt_stdin("sid-1")).expect("digest");
@@ -180,7 +180,7 @@ fn markers_are_per_session_no_cross_fire() {
     let tmp = tempdir().unwrap();
     let root = new_project(tmp.path());
     autoread::run_hook(&root, "session-start", &session_start_stdin("agent-A", "compact"));
-    // 다른 세션(agent-B)의 프롬프트에는 미발동 (멀티에이전트 교차 오발동 방지 — S030 정합)
+    // 다른 세션(agent-B)의 프롬프트에는 미발동 (멀티에이전트 교차 오발동 방지: S030 정합)
     assert!(autoread::run_hook(&root, "prompt", &prompt_stdin("agent-B")).is_none());
     // 본인(agent-A)에는 발동
     assert!(autoread::run_hook(&root, "prompt", &prompt_stdin("agent-A")).is_some());
@@ -190,7 +190,7 @@ fn markers_are_per_session_no_cross_fire() {
 fn startup_injects_session_start_digest_and_disabled_stays_silent() {
     let tmp = tempdir().unwrap();
     let root = new_project(tmp.path());
-    // startup = 새 세션 — LogConvention §0 핵심 요약과 진행 중 Handoff를 첫 프롬프트에 받음(S044 t29)
+    // startup = 새 세션: LogConvention §0 핵심 요약과 진행 중 Handoff를 첫 프롬프트에 받음(S044 t29)
     autoread::run_hook(&root, "session-start", &session_start_stdin("s", "startup"));
     let b = autoread::pending_banner_for(&root, Some("s")).expect("banner");
     assert!(b.contains("new session") && !b.contains("reconstructed"), "{b}");
@@ -233,7 +233,7 @@ fn digest_caps_active_sessions_and_truncates_handoff() {
         write_active_log(&root, n, &long_handoff);
     }
     let d = autoread::build_digest(&root, "manual");
-    // 최근(번호 큰 순) 5개 + "+N more" (실측 근거: 활성 27개 프로젝트 — S031 t01)
+    // 최근(번호 큰 순) 5개 + "+N more" (실측 근거: 활성 27개 프로젝트: S031 t01)
     for shown in ["S008", "S007", "S006", "S005", "S004"] {
         assert!(d.contains(shown), "missing {shown}");
     }
@@ -247,9 +247,9 @@ fn digest_caps_active_sessions_and_truncates_handoff() {
     assert!(d.contains("state read from the trials"));
 }
 
-// ── fulltext (config 선언식 전문 주입 — ContextReanchor 개정판, S031 t16) ──────
+// ── fulltext (config 선언식 전문 주입: ContextReanchor 개정판, S031 t16) ──────
 
-/// config에 `autoread_fulltext` 배열 기록 (스위치 bool과 별도 키 — 기존 config 병합).
+/// config에 `autoread_fulltext` 배열 기록 (스위치 bool과 별도 키: 기존 config 병합).
 fn declare_fulltext(root: &Path, paths: &[&str]) {
     let p = root.join(".elf/config.json");
     let mut v: serde_json::Value =
@@ -284,7 +284,7 @@ fn fulltext_unsafe_and_missing_paths_fail_open() {
     let tmp = tempdir().unwrap();
     let root = new_project(tmp.path());
     declare_fulltext(&root, &["../outside.md", "0_Meta/absent.md"]);
-    // 트리 이탈, 부재 — digest는 정상 생성(fail-open), 각 1행 표기, 전문 블록 없음
+    // 트리 이탈, 부재: digest는 정상 생성(fail-open), 각 1행 표기, 전문 블록 없음
     let d = autoread::build_digest(&root, "compact");
     assert!(d.contains("path escapes the project tree: ../outside.md"));
     assert!(d.contains("declared but unreadable: 0_Meta/absent.md"));
@@ -295,8 +295,8 @@ fn fulltext_unsafe_and_missing_paths_fail_open() {
     // status가 선언 상태 표면화
     let st = autoread::run_status(&root).unwrap();
     let joined = st.lines.join("\n");
-    assert!(joined.contains("../outside.md — UNSAFE PATH"));
-    assert!(joined.contains("0_Meta/absent.md — MISSING"));
+    assert!(joined.contains("../outside.md: UNSAFE PATH"));
+    assert!(joined.contains("0_Meta/absent.md: MISSING"));
 }
 
 #[test]
@@ -304,7 +304,7 @@ fn fulltext_declaration_survives_toggle_roundtrip() {
     let tmp = tempdir().unwrap();
     let root = new_project(tmp.path());
     declare_fulltext(&root, &["0_Meta/LocalRule.md"]);
-    // disable/enable이 스위치 bool만 조작 — 선언 목록 비파괴 (별도 키 설계 근거)
+    // disable/enable이 스위치 bool만 조작: 선언 목록 비파괴 (별도 키 설계 근거)
     autoread::run_disable(&root).unwrap();
     autoread::run_enable(&root).unwrap();
     assert_eq!(autoread::fulltext_list(&root), vec!["0_Meta/LocalRule.md".to_string()]);
@@ -312,7 +312,7 @@ fn fulltext_declaration_survives_toggle_roundtrip() {
 
 // ── 배너 (보조 주입 채널) ─────────────────────────────────────────────────────
 
-/// 수동 digest(인수 없는 `elf autoread`)가 대기 마커를 해제 — 구 `ack` 기능 흡수(v2.26).
+/// 수동 digest(인수 없는 `elf autoread`)가 대기 마커를 해제: 구 `ack` 기능 흡수(v2.26).
 /// 세션 ID가 없으면(사람이 연 터미널, 다른 하네스) 세션 구분 없이 동작.
 #[test]
 fn banner_pending_then_cleared_by_manual_digest_without_session_id() {
@@ -330,7 +330,7 @@ fn banner_pending_then_cleared_by_manual_digest_without_session_id() {
     assert!(!autoread::run_manual_for(&root, None).contains("cleared"));
 }
 
-/// 세션 ID가 있으면 배너와 해제가 그 세션에 한정 — 다른 세션의 대기 주입을 건드리지 않음(v2.26).
+/// 세션 ID가 있으면 배너와 해제가 그 세션에 한정: 다른 세션의 대기 주입을 건드리지 않음(v2.26).
 #[test]
 fn banner_and_manual_clear_are_scoped_to_the_session() {
     let tmp = tempdir().unwrap();
@@ -371,7 +371,7 @@ fn e2e_banner_uses_claude_code_session_id_env() {
     assert!(run(None).contains("autoread: context was reconstructed"));
 }
 
-// ── update 통합 (설치 자동화 — clone 복원 경로) ───────────────────────────────
+// ── update 통합 (설치 자동화: clone 복원 경로) ───────────────────────────────
 
 #[test]
 fn update_restores_hooks_unless_disabled() {
@@ -485,7 +485,7 @@ fn template_logconvention_core_refs_resolve_and_size_is_bounded() {
     }
 }
 
-/// CLI 메시지와 AGENTS가 가리키는 `LogConvention §N`이 정본(한국어)의 실제 절인지 — 재배치 뒤 참조 깨짐 방지(S044 t31).
+/// CLI 메시지와 AGENTS가 가리키는 `LogConvention §N`이 정본(한국어)의 실제 절인지: 재배치 뒤 참조 깨짐 방지(S044 t31).
 #[test]
 fn logconvention_section_refs_in_cli_and_agents_resolve() {
     let base = Path::new(env!("CARGO_MANIFEST_DIR"));

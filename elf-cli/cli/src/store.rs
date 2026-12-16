@@ -1,9 +1,9 @@
-//! 버전 보관소(v3.0, S044 t51 R7, t58) — `~/.elf/versions/<vX.Y.Z>/elf[.exe]`.
+//! 버전 보관소(v3.0, S044 t51 R7, t58): `~/.elf/versions/<vX.Y.Z>/elf[.exe]`.
 //!
 //! GitHub Release의 이 플랫폼 자산(`elf-cli-<target>.zip` 또는 `.tar.xz`)과 `.sha256`을 받아 대조하고 실행 파일만
 //! 풀어 둠. 위임 규약(보관소 경로, Release 주소, 자산 이름)은 고정(R7). 바꿀 수 있는 것은 시험과 특수 환경용
 //! 환경 변수 두 개뿐: `ELF_HOME`(보관소 상위, 기본 `~/.elf`), `ELF_RELEASES`(Release 기준 주소 또는 로컬 폴더).
-//! zip과 tar는 Release 자산 형식(zip 최상위 파일, tar 한 폴더)에 맞춘 작은 직접 구현(zip crate는 매일 새 버전 —
+//! zip과 tar는 Release 자산 형식(zip 최상위 파일, tar 한 폴더)에 맞춘 작은 직접 구현(zip crate는 매일 새 버전:
 //! S044 t58), inflate = miniz_oxide, xz = lzma-rust2.
 
 use std::fs;
@@ -25,7 +25,7 @@ const LATEST_CACHE: &str = "latest.json";
 
 // ── 위치 ──────────────────────────────────────────────────────────
 
-/// 보관소 상위(`ELF_HOME`, 없으면 `~/.elf` — 설치기가 쓰는 `~/.elf/bin`과 같은 곳).
+/// 보관소 상위(`ELF_HOME`, 없으면 `~/.elf`: 설치기가 쓰는 `~/.elf/bin`과 같은 곳).
 pub fn home() -> Option<PathBuf> {
     if let Some(h) = std::env::var_os(ENV_HOME).filter(|v| !v.is_empty()) {
         return Some(PathBuf::from(h));
@@ -90,8 +90,8 @@ pub fn installed() -> Vec<(Ver, PathBuf)> {
     v
 }
 
-/// 줄을 실행할 수 있는 버전인가 — 정식이고 실제 MAJOR.MINOR가 그 줄(2.28.x는 3.0 줄로 해석되지만 3.0 줄을
-/// 실행하지 않음 — 2.28 실행 파일이 필요 없게, S044 t52).
+/// 줄을 실행할 수 있는 버전인가: 정식이고 실제 MAJOR.MINOR가 그 줄(2.28.x는 3.0 줄로 해석되지만 3.0 줄을
+/// 실행하지 않음: 2.28 실행 파일이 필요 없게, S044 t52).
 fn runs_line(v: &Ver, line: Line) -> bool {
     v.pre.is_none() && (v.major, v.minor) == (line.major(), line.minor())
 }
@@ -121,7 +121,7 @@ fn is_remote(s: &str) -> bool {
 const ATTEMPT_SECS: u64 = 120;
 const MAX_ATTEMPTS: u32 = 20;
 
-/// 자산과 `.sha256` 받기 — 원격은 이어받기(`fetch_resumable`), 로컬 경로는 그대로 읽음.
+/// 자산과 `.sha256` 받기: 원격은 이어받기(`fetch_resumable`), 로컬 경로는 그대로 읽음.
 fn fetch(url: &str) -> Result<Vec<u8>, String> {
     if !is_remote(url) {
         return fs::read(url).map_err(|e| format!("{url}: {e}"));
@@ -147,7 +147,7 @@ pub(crate) fn fetch_resumable(url: &str, secs: u64, max_attempts: u32) -> Result
         let have = data.len();
         if attempt > 1 {
             let of = total.map(|t| format!(" of {t}")).unwrap_or_default();
-            eprintln!("[elf] download interrupted at {have}{of} bytes ({last}) — resuming, attempt {attempt}");
+            eprintln!("[elf] download interrupted at {have}{of} bytes ({last}); resuming, attempt {attempt}");
         }
         let mut req = agent
             .get(url)
@@ -171,7 +171,7 @@ pub(crate) fn fetch_resumable(url: &str, secs: u64, max_attempts: u32) -> Result
                         read_into(&mut resp, &mut data, &mut last)
                     }
                     206 => {
-                        // `bytes a-b/T` — 이어 붙일 위치가 다르면 처음부터
+                        // `bytes a-b/T`: 이어 붙일 위치가 다르면 처음부터
                         let cr = header("content-range").unwrap_or_default();
                         let start = cr.trim_start_matches("bytes ").split('-').next().and_then(|a| a.trim().parse::<usize>().ok());
                         if let Some(t) = cr.rsplit('/').next().and_then(|t| t.trim().parse().ok()) {
@@ -206,10 +206,10 @@ pub(crate) fn fetch_resumable(url: &str, secs: u64, max_attempts: u32) -> Result
         }
         idle = if got == 0 { idle + 1 } else { 0 };
         if idle >= 2 {
-            return Err(format!("{url}: no data in two attempts ({last}) — stopped at {} bytes", data.len()));
+            return Err(format!("{url}: no data in two attempts ({last}); stopped at {} bytes", data.len()));
         }
     }
-    Err(format!("{url}: incomplete after {max_attempts} attempts ({last}) — {} bytes received", data.len()))
+    Err(format!("{url}: incomplete after {max_attempts} attempts ({last}): {} bytes received", data.len()))
 }
 
 /// 응답 본문을 조각으로 읽어 `data`에 붙임 → (받은 바이트, 끝까지 읽었는가). 끊기면 그때까지 받은 것은 남김.
@@ -354,7 +354,7 @@ pub fn releases_daily() -> Option<Vec<Ver>> {
     }
 }
 
-/// 다시 받기 간격(초) — 오래된 목록으로 판정해 같은 날 다시 받는 것은 이 간격에 한 번(받지 못하는 환경에서 명령마다
+/// 다시 받기 간격(초): 오래된 목록으로 판정해 같은 날 다시 받는 것은 이 간격에 한 번(받지 못하는 환경에서 명령마다
 /// 기다리지 않게).
 pub const RECHECK_SECS: i64 = 3600;
 
@@ -407,7 +407,7 @@ fn base_name(p: &str) -> &str {
     p.rsplit(['/', '\\']).next().unwrap_or(p)
 }
 
-/// zip에서 경로 마지막 부분이 `name`인 항목 — 중앙 디렉터리 기준, stored(0)와 deflate(8)만, zip64 아님.
+/// zip에서 경로 마지막 부분이 `name`인 항목: 중앙 디렉터리 기준, stored(0)와 deflate(8)만, zip64 아님.
 pub(crate) fn unzip_one(data: &[u8], name: &str) -> Result<Vec<u8>, String> {
     let bad = || "zip: damaged archive".to_string();
     let from = data.len().saturating_sub(65_557);
@@ -460,7 +460,7 @@ fn octal(b: &[u8]) -> Option<usize> {
     if s.is_empty() { Some(0) } else { usize::from_str_radix(s, 8).ok() }
 }
 
-/// tar에서 경로 마지막 부분이 `name`인 일반 파일 — ustar, GNU 긴 이름(`L`), pax `path`.
+/// tar에서 경로 마지막 부분이 `name`인 일반 파일: ustar, GNU 긴 이름(`L`), pax `path`.
 pub(crate) fn untar_one(data: &[u8], name: &str) -> Result<Vec<u8>, String> {
     let bad = || "tar: damaged archive".to_string();
     let mut pos = 0;
@@ -525,7 +525,7 @@ pub fn install(v: &Ver) -> Result<Installed, String> {
     if exe.is_file() {
         return Ok(Installed { version: v.clone(), exe, fresh: false });
     }
-    let asset = asset_name().ok_or("this platform has no ELF release asset — build from source")?;
+    let asset = asset_name().ok_or("this platform has no ELF release asset; build from source")?;
     let base = releases_base();
     let url = format!("{base}/{v}/{asset}");
     let data = fetch(&url)?;
@@ -533,7 +533,7 @@ pub fn install(v: &Ver) -> Result<Installed, String> {
     let want = expected_sha(&String::from_utf8_lossy(&sums)).ok_or_else(|| format!("{url}.sha256: no sha256 value"))?;
     let got = sha256_hex(&data);
     if got != want {
-        return Err(format!("{asset} for {v}: sha256 mismatch (expected {want}, got {got}) — nothing installed"));
+        return Err(format!("{asset} for {v}: sha256 mismatch (expected {want}, got {got}); nothing installed"));
     }
     let bin = extract_exe(&asset, &data)?;
     let tmp = dir.join(format!(".tmp-{}-{}", std::process::id(), v));
@@ -567,7 +567,7 @@ pub fn install(v: &Ver) -> Result<Installed, String> {
 
 /// 최신 정식 판(S060): 원격 = `releases/latest` 리다이렉트의 `Location`(발행 목록 2 MB 대신 수백 바이트, GitHub의
 /// latest는 초안과 pre-release 제외), 로컬 폴더(`ELF_RELEASES`, 시험) = 그 폴더 `releases.json`의 최신 정식 판.
-/// 찾지 못하면 Err — 옛 목록으로 대신 판단하지 않음.
+/// 찾지 못하면 Err: 옛 목록으로 대신 판단하지 않음.
 pub fn latest_release() -> Result<Ver, String> {
     latest_with(30).or_else(|_| latest_with(30))
 }
@@ -654,7 +654,7 @@ pub fn tag_from_location(loc: &str) -> Option<Ver> {
 /// 줄의 최신 정식 patch를 설치(발행 목록 필요).
 pub fn install_line(line: Line, refresh: bool) -> Result<Installed, String> {
     let (mut list, _) = releases(refresh)?;
-    // 같은 날 받은 목록에 그 줄이 없으면 목록이 오래된 것일 수 있음 — 한 번 다시 받음(S053)
+    // 같은 날 받은 목록에 그 줄이 없으면 목록이 오래된 것일 수 있음: 한 번 다시 받음(S053)
     if !refresh && newest_release(line, &list).is_none() {
         list = releases(true)?.0;
     }
@@ -701,16 +701,16 @@ pub fn list_lines(available: bool) -> Result<Vec<String>, String> {
         "this CLI: {cli}{}",
         pin::parse(cli).map(|v| format!(" (line {}, structure generation {})", v.line(), v.line().generation())).unwrap_or_default()
     )];
-    let dir = versions_dir().map(|d| shown(&d)).unwrap_or_else(|| "(no home folder — set ELF_HOME)".into());
+    let dir = versions_dir().map(|d| shown(&d)).unwrap_or_else(|| "(no home folder; set ELF_HOME)".into());
     let inst = installed();
-    out.push(format!("version store: {dir} — {} version(s)", inst.len()));
+    out.push(format!("version store: {dir}: {} version(s)", inst.len()));
     for (v, _) in &inst {
         out.push(format!("  {v} (line {}, structure generation {})", v.line(), v.line().generation()));
     }
     if available {
         let (list, cached) = releases(true)?;
         if let Some(d) = cached {
-            out.push(format!("release list: offline — using the list saved on {d}"));
+            out.push(format!("release list: offline; using the list saved on {d}"));
         }
         let mut lines: Vec<Line> = list.iter().map(Ver::line).collect();
         lines.sort();
@@ -718,7 +718,7 @@ pub fn list_lines(available: bool) -> Result<Vec<String>, String> {
         out.push("releases (newest patch of each line):".into());
         for l in lines.into_iter().rev() {
             if let Some(v) = newest_release(l, &list) {
-                let mark = if inst.iter().any(|(x, _)| *x == v) { " — stored" } else { "" };
+                let mark = if inst.iter().any(|(x, _)| *x == v) { "; stored" } else { "" };
                 out.push(format!("  {v} (line {l}, structure generation {}){mark}", l.generation()));
             }
         }

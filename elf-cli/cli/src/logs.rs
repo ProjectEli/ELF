@@ -1,7 +1,7 @@
-//! 로그 위치와 생성 파일 — `2_Log/S/`, `2_Log/G/`(경로 고정), `Registry.md`, 탐색기 nesting (P022 §2, §4, §9).
+//! 로그 위치와 생성 파일: `2_Log/S/`, `2_Log/G/`(경로 고정), `Registry.md`, 탐색기 nesting (P022 §2, §4, §9).
 //!
 //! 로그는 상태와 무관하게 계열 폴더 하나에 있고 옮기지 않음. 상태 = 헤더 `status`(header.rs).
-//! `Registry.md`와 `.vscode/settings.json`의 nesting 키는 헤더에서 만드는 생성 결과 — 로그를 바꾸는
+//! `Registry.md`와 `.vscode/settings.json`의 nesting 키는 헤더에서 만드는 생성 결과: 로그를 바꾸는
 //! 명령이 `refresh`로 다시 만듦.
 
 use std::fs;
@@ -173,7 +173,7 @@ pub const OLD_REGISTRY_RELS: [&str; 6] = [
     "6_Exp/63_Analysis/Logs/2_Wiki/Session_Registry.tsv",
 ];
 
-/// 이관 뒤 비면(`.gitkeep`만 남아도) 지우는 이전 버전 폴더 — 자식 먼저.
+/// 이관 뒤 비면(`.gitkeep`만 남아도) 지우는 이전 버전 폴더: 자식 먼저.
 pub const OLD_EMPTY_DIRS: [&str; 14] = [
     "2_Log/Archive",
     "2_Log/Deprecated",
@@ -205,7 +205,7 @@ pub fn legacy_markers(root: &Path) -> Vec<String> {
             // 루트 로그 폴더 = 로그 파일마다
             v.extend(names.iter().filter(|n| n.ends_with("_log.md")).map(|n| format!("{d}/{n}")));
         } else if names.iter().any(|n| n.ends_with("_log.md") || n.ends_with(".partial.md")) {
-            // 보관, 폐기 폴더 = 로그(`*_log.md`)나 부분 폐기 파일(`*.partial.md`)이 있을 때만 — 이관 뒤 남은 다른 파일은 이전 형식이 아님
+            // 보관, 폐기 폴더 = 로그(`*_log.md`)나 부분 폐기 파일(`*.partial.md`)이 있을 때만: 이관 뒤 남은 다른 파일은 이전 형식이 아님
             v.push(format!("{d}/"));
         }
     }
@@ -231,7 +231,7 @@ fn cell(v: &str) -> String {
     if v.is_empty() { "-".into() } else { v }
 }
 
-/// 계열의 Registry.md 내용(순수 — 로그 목록과 헤더에서).
+/// 계열의 Registry.md 내용(순수: 로그 목록과 헤더에서).
 pub fn render_registry(series: Series, rows: &[(LogFile, Header)], ko: bool) -> String {
     let mut sorted: Vec<&(LogFile, Header)> = rows.iter().collect();
     sorted.sort_by(|a, b| {
@@ -319,12 +319,12 @@ pub fn nesting_entries(root: &Path) -> Vec<(String, String)> {
     out
 }
 
-/// ELF가 만드는 nesting 키(`Registry.md`, 로그 파일 이름) — 그 밖의 키는 사용자 것.
+/// ELF가 만드는 nesting 키(`Registry.md`, 로그 파일 이름): 그 밖의 키는 사용자 것.
 fn elf_nest_key(k: &str) -> bool {
     k == "Registry.md" || log_file_id(k).is_some()
 }
 
-/// settings.json에 nesting 두 키만 반영(텍스트에서 그 부분만 바꿈 — 다른 설정의 순서, 들여쓰기, 바이트는 그대로).
+/// settings.json에 nesting 두 키만 반영(텍스트에서 그 부분만 바꿈: 다른 설정의 순서, 들여쓰기, 바이트는 그대로).
 /// 바뀌었으면 true. JSON으로 읽을 수 없으면(주석 등) 손대지 않고 Err.
 fn write_nesting(root: &Path, entries: &[(String, String)]) -> Result<bool, String> {
     let p = root.join(".vscode/settings.json");
@@ -335,15 +335,15 @@ fn write_nesting(root: &Path, entries: &[(String, String)]) -> Result<bool, Stri
     let raw = fs::read_to_string(&p).unwrap_or_default();
     let text = if raw.trim().is_empty() { "{}\n".to_string() } else { raw.clone() };
     let v: serde_json::Value = serde_json::from_str(&text).map_err(|e| {
-        format!(".vscode/settings.json is not plain JSON ({e}) — explorer nesting not updated; set \"{NEST_PATTERNS}\" by hand or remove comments")
+        format!(".vscode/settings.json is not plain JSON ({e}); explorer nesting not updated; set \"{NEST_PATTERNS}\" by hand or remove comments")
     })?;
     if !v.is_object() {
-        return Err(".vscode/settings.json is not a JSON object — explorer nesting not updated".into());
+        return Err(".vscode/settings.json is not a JSON object; explorer nesting not updated".into());
     }
     if v.get(NEST_PATTERNS).is_some_and(|x| !x.is_object()) {
-        return Err(format!(".vscode/settings.json \"{NEST_PATTERNS}\" is not an object — explorer nesting not updated"));
+        return Err(format!(".vscode/settings.json \"{NEST_PATTERNS}\" is not an object; explorer nesting not updated"));
     }
-    let new = nesting_text(&text, entries).ok_or(".vscode/settings.json could not be edited in place — explorer nesting not updated")?;
+    let new = nesting_text(&text, entries).ok_or(".vscode/settings.json could not be edited in place; explorer nesting not updated")?;
     if new == raw {
         return Ok(false);
     }
@@ -514,7 +514,7 @@ pub fn refresh(root: &Path) -> std::io::Result<Vec<String>> {
         }
         let (rows, bad) = headers(root, s);
         for id in bad {
-            warns.push(format!("{id}: header unreadable — left out of {} (run `elf check logs`)", registry_rel(s)));
+            warns.push(format!("{id}: header unreadable; left out of {} (run `elf check logs`)", registry_rel(s)));
         }
         let text = render_registry(s, &rows, korean(root));
         let p = root.join(registry_rel(s));

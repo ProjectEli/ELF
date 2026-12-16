@@ -1,4 +1,4 @@
-//! tsa: `elf tsa` — opt-in 연구 기록 시점인증 (S022 — Mastication #1 역이식).
+//! tsa: `elf tsa`: opt-in 연구 기록 시점인증 (S022: Mastication #1 역이식).
 //! 불변식 검증 중심: 멱등 enable, 비파괴 훅(타 훅 보존), disable 후 증거 보존 ,
 //! 원시 바이트 해시, disabled 게이트(quiet 침묵). 네트워크 비의존(offline graceful만 검증).
 
@@ -20,7 +20,7 @@ fn git_stdout(root: &Path, args: &[&str]) -> String {
     String::from_utf8_lossy(&out.stdout).into_owned()
 }
 
-/// minimal 프로젝트 + git init (커밋 불요 — record는 index 기준).
+/// minimal 프로젝트 + git init (커밋 불요: record는 index 기준).
 fn new_project(tmp: &Path) -> PathBuf {
     let root = run_init(
         tmp,
@@ -52,7 +52,7 @@ fn enable_is_idempotent_and_sets_config_dir_hooks() {
         assert!(hook.contains("# elf-tsa hook"), "{name} not marker-owned:\n{hook}");
         assert!(hook.contains("|| true"), "{name} must never block a commit");
     }
-    // 훅 환경 PATH 빈약 대비 — $HOME/.elf/bin 우선 폴백이 본문에 존재
+    // 훅 환경 PATH 빈약 대비: $HOME/.elf/bin 우선 폴백이 본문에 존재
     let pre = fs::read_to_string(root.join(".git/hooks/pre-commit")).unwrap();
     assert!(pre.contains("$HOME/.elf/bin/elf"));
 
@@ -73,7 +73,7 @@ fn enable_leaves_foreign_hook_untouched_with_guidance() {
     fs::write(hooks.join("pre-commit"), foreign).unwrap();
 
     let r = tsa::run_enable(&root).unwrap();
-    // 타 훅 원문 그대로 (비파괴 — S022 t03 승인안; Mastication python 훅이 반례 원형)
+    // 타 훅 원문 그대로 (비파괴: S022 t03 승인안; Mastication python 훅이 반례 원형)
     assert_eq!(fs::read_to_string(hooks.join("pre-commit")).unwrap(), foreign);
     // 수동 추가 안내 경고 존재
     assert!(
@@ -117,7 +117,7 @@ fn record_staged_writes_raw_sha256_stages_manifest_and_dedupes() {
     let root = new_project(tmp.path());
     tsa::run_enable(&root).unwrap();
 
-    // CRLF 내용 — 원시 바이트 해시 검증(정규화 금지: hash::sha256_lf와 목적 상이)
+    // CRLF 내용: 원시 바이트 해시 검증(정규화 금지: hash::sha256_lf와 목적 상이)
     let bytes = b"line1\r\nline2\r\n";
     fs::write(root.join("data.txt"), bytes).unwrap();
     git(&root, &["add", "data.txt"]);
@@ -132,13 +132,13 @@ fn record_staged_writes_raw_sha256_stages_manifest_and_dedupes() {
         .iter()
         .find(|e| e["file"] == "data.txt")
         .expect("data.txt recorded");
-    // 원시 sha256(CRLF 그대로) — sha2로 재계산 대조
+    // 원시 sha256(CRLF 그대로): sha2로 재계산 대조
     use sha2::{Digest, Sha256};
     let mut h = Sha256::new();
     h.update(bytes);
     assert_eq!(entry["sha256"].as_str().unwrap(), format!("{:x}", h.finalize()));
 
-    // manifest 자신이 staged(커밋 동승 — Mastication pre-commit 동작 승계)
+    // manifest 자신이 staged(커밋 동승: Mastication pre-commit 동작 승계)
     let staged = git_stdout(&root, &["diff", "--cached", "--name-only"]);
     assert!(staged.contains("0_Meta/tsa/"), "manifest must be auto-staged: {staged}");
 
@@ -167,7 +167,7 @@ fn record_all_covers_tracked_files_as_baseline() {
     let files: Vec<&str> =
         m["entries"].as_array().unwrap().iter().filter_map(|e| e["file"].as_str()).collect();
     assert!(files.contains(&"a.txt") && files.contains(&"b.txt"));
-    // init 산출물(추적 시)도 포함 — baseline은 git 추적 전체
+    // init 산출물(추적 시)도 포함: baseline은 git 추적 전체
     assert!(files.iter().any(|f| f.starts_with("0_Meta/") || f.ends_with(".md")), "{files:?}");
 }
 
@@ -195,7 +195,7 @@ fn stamp_offline_is_graceful_and_leaves_no_token() {
     let tmp = tempdir().unwrap();
     let root = new_project(tmp.path());
     tsa::run_enable(&root).unwrap();
-    // TSA를 닫힌 로컬 포트로 — 네트워크 비의존 실패 경로
+    // TSA를 닫힌 로컬 포트로: 네트워크 비의존 실패 경로
     let cfg = root.join(".elf/config.json");
     let mut v: serde_json::Value = serde_json::from_str(&fs::read_to_string(&cfg).unwrap()).unwrap();
     v.as_object_mut().unwrap().insert("tsaUrl".into(), "http://127.0.0.1:9".into());
@@ -233,7 +233,7 @@ fn disabled_gate_refuses_direct_run_but_quiet_hook_path_is_silent() {
     }
 }
 
-/// v2.26: `tsa stamp`, `--backfill`, `record --staged` 삭제(별칭 없음) — usage 오류.
+/// v2.26: `tsa stamp`, `--backfill`, `record --staged` 삭제(별칭 없음): usage 오류.
 #[test]
 fn removed_tsa_forms_are_usage_errors() {
     let tmp = tempdir().unwrap();
@@ -248,7 +248,7 @@ fn removed_tsa_forms_are_usage_errors() {
     }
 }
 
-/// 네트워크 비의존 enable — TSA를 닫힌 로컬 포트로 지정한 뒤 enable(기준선 토큰 요청은 경고로 실패).
+/// 네트워크 비의존 enable: TSA를 닫힌 로컬 포트로 지정한 뒤 enable(기준선 토큰 요청은 경고로 실패).
 /// 추적 파일 1개를 먼저 두어 기준선 manifest가 생기게 함.
 fn enable_offline(root: &Path) {
     fs::write(root.join("seed.txt"), b"seed").unwrap();
@@ -357,7 +357,7 @@ fn check_files_warns_on_foreign_hook_calling_removed_commands() {
     let root = new_project(tmp.path());
     enable_offline(&root);
     let hooks = root.join(".git/hooks");
-    // 타 도구 겸용 훅: post-commit은 삭제된 명령, pre-commit은 현행 명령(주석의 구 명령 언급은 대상 아님 — Mastication 훅 형식)
+    // 타 도구 겸용 훅: post-commit은 삭제된 명령, pre-commit은 현행 명령(주석의 구 명령 언급은 대상 아님: Mastication 훅 형식)
     fs::write(hooks.join("post-commit"), "#!/bin/sh\nelf gallery --quiet\nelf tsa stamp --backfill --quiet || true\n").unwrap();
     fs::write(
         hooks.join("pre-commit"),

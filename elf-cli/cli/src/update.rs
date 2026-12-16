@@ -1,9 +1,9 @@
-//! `elf update` — 프로젝트 ELF 파일 갱신 executor (t04, 1차 = 비대화형).
+//! `elf update`: 프로젝트 ELF 파일 갱신 executor (t04, 1차 = 비대화형).
 //!
 //! 원칙: **무경고 데이터 손실 금지.**
 //! - managed 편집본 → 덮어쓰지 않고 경고 + `<dest>.elf-new` 산출 (`--force`로만 덮어씀)
 //! - hybrid → 마커블록만 교체, 사용자 영역 보존. 블록 편집/마커 부재 시 보수적 기본동작
-//!   (interactive 질의, update_policy 저장은 2차 — S007 §4.1)
+//!   (interactive 질의, update_policy 저장은 2차: S007 §4.1)
 //! - user tier(사용자 소유)/instance → 절대 미접근
 //! - 블록 편집 감지 기준 = `.elf/baseline/<dest>` (init/update가 기록하는 배포본 사본)
 
@@ -29,13 +29,13 @@ pub struct UpdateOptions {
 pub enum UpdateError {
     NotElfProject(PathBuf),
     BadStamp(String),
-    /// config 선언 preset과 stamp 실체(src 시그니처)의 계보 모순 — 이종 manifest 계획 차단 (S026)
+    /// config 선언 preset과 stamp 실체(src 시그니처)의 계보 모순: 이종 manifest 계획 차단 (S026)
     PresetMismatch { config: String, stamp: manifest::Kind },
-    /// 프로젝트 manifest가 이 CLI보다 높음 — 되돌림 차단(exit 3, P022 §8)
+    /// 프로젝트 manifest가 이 CLI보다 높음: 되돌림 차단(exit 3, P022 §8)
     NewerProject(String),
-    /// 구조 이관 경고 또는 전제 미충족 — 아무것도 쓰지 않음, 보고 줄(exit 3, LogConvention §7)
+    /// 구조 이관 경고 또는 전제 미충족: 아무것도 쓰지 않음, 보고 줄(exit 3, LogConvention §7)
     Migration(Vec<String>),
-    /// 내장 데이터 불일치 등 — 손상된 설치 의심 (panic 대신 안내, t09 정책)
+    /// 내장 데이터 불일치 등: 손상된 설치 의심 (panic 대신 안내, t09 정책)
     Internal(String),
     Io(io::Error),
 }
@@ -45,19 +45,19 @@ impl std::fmt::Display for UpdateError {
         match self {
             UpdateError::NotElfProject(p) => write!(
                 f,
-                "not an ELF project: {} (no .elf/manifest.json — run inside a project)",
+                "not an ELF project: {} (no .elf/manifest.json; run inside a project)",
                 p.display()
             ),
             UpdateError::BadStamp(s) => write!(f, "stamp(.elf/manifest.json): {s}"),
             UpdateError::PresetMismatch { config, stamp } => write!(
                 f,
-                "preset mismatch: .elf/config.json declares \"{config}\" but the stamp (.elf/manifest.json) is a {stamp} manifest — refusing to plan against the wrong template set. Fix \"preset\" in .elf/config.json (expected \"{stamp}\") and re-run"
+                "preset mismatch: .elf/config.json declares \"{config}\" but the stamp (.elf/manifest.json) is a {stamp} manifest; refusing to plan against the wrong template set. Fix \"preset\" in .elf/config.json (expected \"{stamp}\") and re-run"
             ),
             UpdateError::NewerProject(s) => write!(f, "{s}"),
             UpdateError::Migration(v) => write!(f, "{}", v.join("\n")),
             UpdateError::Internal(s) => write!(
                 f,
-                "internal: {s} — corrupted install? run `elf self update` or reinstall"
+                "internal: {s}; corrupted install? run `elf self update` or reinstall"
             ),
             UpdateError::Io(e) => write!(f, "io: {e}"),
         }
@@ -70,7 +70,7 @@ impl From<io::Error> for UpdateError {
     }
 }
 
-/// 실행 결과 — main이 출력하고, 테스트가 검증한다.
+/// 실행 결과: main이 출력하고, 테스트가 검증한다.
 #[derive(Debug, Default)]
 pub struct UpdateReport {
     pub lines: Vec<String>,
@@ -114,7 +114,7 @@ pub(crate) fn read_config_preset(root: &Path) -> Option<String> {
         .and_then(|v| v.get("preset").and_then(|p| p.as_str()).map(String::from))
 }
 
-/// 계보 해석의 출처 — 보고 문구, 자동 복구 여부 분기용.
+/// 계보 해석의 출처: 보고 문구, 자동 복구 여부 분기용.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum KindSource {
     /// config `preset` 명시 (시그니처 대조 통과)
@@ -125,7 +125,7 @@ pub(crate) enum KindSource {
     RemovedGeneral,
 }
 
-/// 프로젝트 계보 해석 (S026 t02) — 판정 전부 결정적(no-LLM: 문자열 매핑 + enum 비교):
+/// 프로젝트 계보 해석 (S026 t02): 판정 전부 결정적(no-LLM: 문자열 매핑 + enum 비교):
 /// - config `preset` 있음 → `kind_from_preset` 매핑 후 stamp 시그니처와 대조. 모순 = `PresetMismatch`
 ///   (오선언, config 오복사 상태에서 이종 manifest로 계획하는 사고를 진입 시점에 거부).
 /// - 없음(pre-S026 init) → stamp `src_signature()` 추론 (기존 프로젝트 무마이그레이션 동작).
@@ -150,14 +150,14 @@ pub(crate) fn resolve_kind(
     }
 }
 
-/// 추론된 preset을 config.json에 영속화(자동 복구 — 다음 실행부터 config 직독).
+/// 추론된 preset을 config.json에 영속화(자동 복구: 다음 실행부터 config 직독).
 /// 연구 계보는 미지정 연구 preset = `full`로 기록(계보 이름 `research`를 preset으로 쓰지 않음).
 /// 실패는 무해(다음 실행이 재추론)라 조용히 무시. dry-run에서는 호출하지 않는다.
 fn repair_config_preset(root: &Path, kind: manifest::Kind) {
     write_config_preset(root, &inferred_preset(kind));
 }
 
-/// 추론 시 기록할 preset 이름 — qa = `qa`, 연구 = `full`.
+/// 추론 시 기록할 preset 이름: qa = `qa`, 연구 = `full`.
 fn inferred_preset(kind: manifest::Kind) -> String {
     match kind {
         manifest::Kind::Qa => "qa".into(),
@@ -189,24 +189,24 @@ pub fn run_update_with(root: &Path, opts: &UpdateOptions, preview: Option<&Path>
         return Err(UpdateError::NotElfProject(root.to_path_buf()));
     }
     let stamp_text = if adopted { crate::earlier::synthetic_stamp(root) } else { fs::read_to_string(&stamp_path)? };
-    // 프로젝트 언어로 stamp, new 둘 다 해석 — companion/variant가 lang에 맞게 일관 필터됨 (P016 §9).
+    // 프로젝트 언어로 stamp, new 둘 다 해석: companion/variant가 lang에 맞게 일관 필터됨 (P016 §9).
     // stamp는 init이 전체 JSON으로 찍으므로, 같은 lang으로 필터해야 obsolete 오탐 방지.
     let lang = if adopted { crate::earlier::guessed_lang(root) } else { read_config_lang(root) };
-    // 프로젝트나 manifest schema가 더 높으면 거부(되돌림 차단, R5, R7) — schema 해석 오류보다 먼저
+    // 프로젝트나 manifest schema가 더 높으면 거부(되돌림 차단, R5, R7): schema 해석 오류보다 먼저
     if let v @ (crate::version::Verdict::Newer(_) | crate::version::Verdict::NewerSchema(_)) = crate::version::verdict_with(root, embed::version()) {
         return Err(UpdateError::NewerProject(format!(
-            "{} — updating would write older ELF files over it (details: `elf check version`)",
+            "{}; updating would write older ELF files over it (details: `elf check version`)",
             crate::version::verdict_line(&v, embed::version()).1
         )));
     }
     let stamp_full = manifest::parse(&stamp_text).map_err(UpdateError::BadStamp)?;
-    // 계보 해석 — preset별 정본 세트 선택 + 모순 시 거부 (S026: 이종 manifest 계획 금지)
+    // 계보 해석: preset별 정본 세트 선택 + 모순 시 거부 (S026: 이종 manifest 계획 금지)
     let (kind, kind_source) = resolve_kind(root, &stamp_full)?;
     let mut stamp = stamp_full.for_lang(&lang);
     let new_m = manifest::embedded_kind(kind).for_lang(&lang);
 
     let mut report = UpdateReport::default();
-    // 구조 이관(이전 형식 로그) — 경고나 전제 미충족이면 update 전체를 쓰지 않음(P022 §7)
+    // 구조 이관(이전 형식 로그): 경고나 전제 미충족이면 update 전체를 쓰지 않음(P022 §7)
     let mut migrated = false;
     if crate::migrate::needed(root) {
         use crate::migrate::Outcome;
@@ -226,7 +226,7 @@ pub fn run_update_with(root: &Path, opts: &UpdateOptions, preview: Option<&Path>
             }
         }
     }
-    // 로그가 없어 이관이 돌지 않은 프로젝트에 남는 이전 배치의 빈 폴더(`.gitkeep`만) — 예: `2_Log/Archive/`
+    // 로그가 없어 이관이 돌지 않은 프로젝트에 남는 이전 배치의 빈 폴더(`.gitkeep`만): 예: `2_Log/Archive/`
     for d in crate::logs::OLD_EMPTY_DIRS {
         let full = root.join(d);
         if full.is_dir() && fs::read_dir(&full).is_ok_and(|rd| rd.flatten().all(|e| e.file_name() == ".gitkeep")) {
@@ -238,7 +238,7 @@ pub fn run_update_with(root: &Path, opts: &UpdateOptions, preview: Option<&Path>
         }
     }
     if adopted {
-        let what = "ELF 2.0–2.4.0 project without .elf/ — creates .elf/ (config, project manifest); ELF files still as delivered are replaced, edited ones are kept with a .elf-new beside them";
+        let what = "ELF 2.0–2.4.0 project without .elf/; creates .elf/ (config, project manifest); ELF files still as delivered are replaced, edited ones are kept with a .elf-new beside them";
         if opts.dry_run {
             report.note(format!("would adopt: {what}"));
         } else {
@@ -256,10 +256,10 @@ pub fn run_update_with(root: &Path, opts: &UpdateOptions, preview: Option<&Path>
                 if cfg.as_deref() != Some(eff.as_str()) {
                     let was = cfg.unwrap_or_default();
                     if opts.dry_run {
-                        report.note(format!("preset: {eff} (research lineage; .elf/config.json says `{was}` — would record `{eff}`)"));
+                        report.note(format!("preset: {eff} (research lineage; .elf/config.json says `{was}`; would record `{eff}`)"));
                     } else {
                         write_config_preset(root, &eff);
-                        report.note(format!("preset: {eff} (research lineage; recorded `{eff}` to .elf/config.json — was `{was}`)"));
+                        report.note(format!("preset: {eff} (research lineage; recorded `{eff}` to .elf/config.json; was `{was}`)"));
                     }
                 } else {
                     report.note(format!("preset: {eff} (research lineage)"));
@@ -268,36 +268,36 @@ pub fn run_update_with(root: &Path, opts: &UpdateOptions, preview: Option<&Path>
         }
         KindSource::RemovedGeneral => {
             if opts.dry_run {
-                report.note("preset: general was removed in ELF 2.27 — this update would convert the project to `minimal` (research lineage)".into());
+                report.note("preset: general was removed in ELF 2.27; this update would convert the project to `minimal` (research lineage)".into());
             } else {
                 write_config_preset(root, "minimal");
-                report.note("preset: general was removed in ELF 2.27 — converted this project to `minimal` (research lineage; recorded to .elf/config.json)".into());
+                report.note("preset: general was removed in ELF 2.27; converted this project to `minimal` (research lineage; recorded to .elf/config.json)".into());
             }
-            report.note("note: ELF-managed rule files (.elf/managed/, AGENTS.md) take the research versions below; files you own (0_Meta/ProjectRule.md, README.md, logs) are untouched — review ProjectRule for rules that relied on the general versions".into());
+            report.note("note: ELF-managed rule files (.elf/managed/, AGENTS.md) take the research versions below; files you own (0_Meta/ProjectRule.md, README.md, logs) are untouched; review ProjectRule for rules that relied on the general versions".into());
         }
         KindSource::Inferred => {
             if opts.dry_run {
                 report.note(format!(
-                    "preset: {} (inferred from stamp — would record to .elf/config.json)",
+                    "preset: {} (inferred from stamp; would record to .elf/config.json)",
                     inferred_preset(kind)
                 ));
             } else {
                 repair_config_preset(root, kind);
                 report.note(format!(
-                    "preset: {} (inferred from stamp — recorded to .elf/config.json)",
+                    "preset: {} (inferred from stamp; recorded to .elf/config.json)",
                     inferred_preset(kind)
                 ));
             }
         }
     }
-    // 이관을 적용했으면 전제에서 깨끗함을 확인했고 지금의 변경은 이관 자신의 것 — 경고하지 않음
+    // 이관을 적용했으면 전제에서 깨끗함을 확인했고 지금의 변경은 이관 자신의 것: 경고하지 않음
     if !migrated {
         warn_if_git_dirty(root, &mut report);
     }
     // 2.15 이전 배치(규칙 `0_Meta/`, 틀 `templates/`) → 현재 위치(`.elf/managed/`)로 옮김. 옮긴 파일은 원래 stamp sha로
     // 판정 → 원본이면 새 판으로 교체, 고쳤으면 그대로 두고 `.elf-new`(v3.0.2 S046, 2.15.1 `elf migrate`와 같은 이동)
     let new_dests: BTreeSet<&str> = new_m.files.iter().map(|e| e.dest.as_str()).collect();
-    // stamp에 없는 구 규칙 사본(`0_Meta/`의 ELF 규칙 이름)도 대상 — 원본 판정 = 지문, 모르면 고친 것으로(지우지 않음)
+    // stamp에 없는 구 규칙 사본(`0_Meta/`의 ELF 규칙 이름)도 대상: 원본 판정 = 지문, 모르면 고친 것으로(지우지 않음)
     for rel in legacy_rule_copies(root) {
         if !stamp.files.iter().any(|e| e.dest == rel) {
             let bytes = fs::read(root.join(&rel))?;
@@ -322,7 +322,7 @@ pub fn run_update_with(root: &Path, opts: &UpdateOptions, preview: Option<&Path>
     }
     warn_if_legacy_leftovers(root, &moves, &mut report);
 
-    // 현재 상태 수집 (new manifest의 dest들 — 옮길 파일은 옮기기 전 위치에서)
+    // 현재 상태 수집 (new manifest의 dest들: 옮길 파일은 옮기기 전 위치에서)
     let mut current: CurrentState = CurrentState::new();
     for e in &new_m.files {
         let from = moves.iter().find(|(_, to)| *to == e.dest).map(|(f, _)| f.as_str()).unwrap_or(&e.dest);
@@ -351,11 +351,11 @@ pub fn run_update_with(root: &Path, opts: &UpdateOptions, preview: Option<&Path>
         apply(root, a, opts, &new_m, &stamp_sha, &mut report)?;
     }
 
-    // re-stamp는 무조건 (t02 재점검 §2: NoChange여도 stamp 해시는 구버전) — 반드시 같은 계보로 (S026)
+    // re-stamp는 무조건 (t02 재점검 §2: NoChange여도 stamp 해시는 구버전): 반드시 같은 계보로 (S026)
     if !opts.dry_run {
         fs::write(&stamp_path, manifest::project_json(kind))?;
         report.note(format!("project manifest: .elf/manifest.json → ELF {} (schema 2)", embed::version()));
-        // 이전 형식의 버전 파일 — 버전은 manifest의 elf_version으로 옮김(P022 §8)
+        // 이전 형식의 버전 파일: 버전은 manifest의 elf_version으로 옮김(P022 §8)
         if root.join(".elf").join("version").is_file() {
             fs::remove_file(root.join(".elf").join("version"))?;
             report.note("removed .elf/version (the version is now elf_version in .elf/manifest.json)".into());
@@ -376,10 +376,10 @@ pub fn run_update_with(root: &Path, opts: &UpdateOptions, preview: Option<&Path>
         }
     }
 
-    // autoread 훅 보장 (기본 켬의 "설치 자동화" 지점 — S031 t06): config on(부재=on)이면
+    // autoread 훅 보장 (기본 켬의 "설치 자동화" 지점: S031 t06): config on(부재=on)이면
     // `.claude/settings.json`에 elf 소유 훅을 멱등 병합. settings.json은 비추적 파생물
     // (.gitignore가 `.claude/` ignore)이라 clone 직후에는 이 단계가 유일한 복원 경로.
-    // 실패는 update 전체를 막지 않음(warn 강등 — settings.json malformed 등).
+    // 실패는 update 전체를 막지 않음(warn 강등: settings.json malformed 등).
     if crate::autoread::is_enabled(root) {
         if opts.dry_run {
             report.note("autoread: would ensure Claude Code hooks (.claude/settings.json)".into());
@@ -394,7 +394,7 @@ pub fn run_update_with(root: &Path, opts: &UpdateOptions, preview: Option<&Path>
         }
     }
 
-    // tsa 훅 갱신 — 켠 프로젝트만, elf 소유(마커) 훅만 현행 본문으로 교체. git hooks는 비추적이라
+    // tsa 훅 갱신: 켠 프로젝트만, elf 소유(마커) 훅만 현행 본문으로 교체. git hooks는 비추적이라
     // 명령 이름이 바뀌면 이 단계가 하류 프로젝트의 유일한 갱신 경로. 구 본문이면 누락 가능 안내(판단은 프로젝트 몫).
     if crate::tsa::is_enabled(root) {
         for line in crate::tsa::refresh_hooks(root, opts.dry_run) {
@@ -424,9 +424,9 @@ fn apply(
             report.note(format!("user (untouched): {dest}"));
         }
         UpdateAction::KeepPointer { dest } => {
-            // t06: 기존 파일 절대 불변경 + 공지 — `.elf-new` 병기도 하지 않음(1줄 병합은 사용자 몫)
+            // t06: 기존 파일 절대 불변경 + 공지: `.elf-new` 병기도 하지 않음(1줄 병합은 사용자 몫)
             report.note(format!(
-                "pointer (kept as-is): {dest} — ensure it loads AGENTS.md (`@AGENTS.md` line); `elf check files` checks"
+                "pointer (kept as-is): {dest}; ensure it loads AGENTS.md (`@AGENTS.md` line); `elf check files` checks"
             ));
         }
         UpdateAction::Obsolete { dest } => {
@@ -444,7 +444,7 @@ fn apply(
                 ));
             } else {
                 report.warn(format!(
-                    "obsolete (no longer managed by ELF; edited, so left in place — delete it once you no longer need your edits): {dest}"
+                    "obsolete (no longer managed by ELF; edited, so left in place; delete it once you no longer need your edits): {dest}"
                 ));
             }
         }
@@ -481,7 +481,7 @@ fn apply(
                     )?;
                 }
                 report.warn(format!(
-                    "edited by user — kept; new version at {dest}.elf-new (use --force to overwrite)"
+                    "edited by user; kept; new version at {dest}.elf-new (use --force to overwrite)"
                 ));
             }
         }
@@ -507,7 +507,7 @@ fn merge_hybrid(
 
     let current_path = root.join(dest);
     let current_bytes = fs::read(&current_path)?;
-    // 파일 전체가 전달된 그대로(이전 판, 표지 없는 generator 판 포함) — 사용자 내용이 없으므로 통째로 새 판(v3.0.2 S046)
+    // 파일 전체가 전달된 그대로(이전 판, 표지 없는 generator 판 포함): 사용자 내용이 없으므로 통째로 새 판(v3.0.2 S046)
     if stamp_sha == Some(hash::sha256_lf(&current_bytes).as_str()) {
         if !opts.dry_run {
             fs::write(&current_path, template.as_bytes())?;
@@ -519,13 +519,13 @@ fn merge_hybrid(
     }
     let Ok(current) = std::str::from_utf8(&current_bytes) else {
         report.conflicts += 1;
-        report.warn(format!("not UTF-8 — skipped: {dest}"));
+        report.warn(format!("not UTF-8; skipped: {dest}"));
         return Ok(());
     };
 
     match extract_block(current) {
         None => {
-            // 마커 부재 (사용자가 삭제) — 보수적 기본 = 미변경 경고; --force = 상단 재삽입.
+            // 마커 부재 (사용자가 삭제): 보수적 기본 = 미변경 경고; --force = 상단 재삽입.
             // 표지가 생기기 전 판(2.0~2.4.0, 합성 stamp에서 고친 것으로 판정)은 지운 것이 아니므로 상단에 넣음(v3.0.2 S046)
             let before_markers = stamp_sha == Some(crate::earlier::EDITED);
             if opts.force || before_markers {
@@ -543,7 +543,7 @@ fn merge_hybrid(
             } else {
                 report.conflicts += 1;
                 report.warn(format!(
-                    "ELF marker block missing — left unchanged: {dest} (use --force to reinsert at top)"
+                    "ELF marker block missing; left unchanged: {dest} (use --force to reinsert at top)"
                 ));
             }
         }
@@ -566,12 +566,12 @@ fn merge_hybrid(
                 };
                 let (a, b) = block_lines(current, s, e);
                 report.warn(format!(
-                    "{reason} (lines {a}-{b}; user rules go below the end marker) — kept; new version at {dest}.elf-new (use --force to replace block)"
+                    "{reason} (lines {a}-{b}; user rules go below the end marker); kept; new version at {dest}.elf-new (use --force to replace block)"
                 ));
             } else {
                 let merged = format!("{}{}{}", &current[..s], new_block, &current[e..]);
                 if merged == current {
-                    // 블록이 이미 최신 (사용자 영역만 정본과 다른 경우) — no-op
+                    // 블록이 이미 최신 (사용자 영역만 정본과 다른 경우): no-op
                     if !opts.dry_run {
                         write_baseline(root, dest, template.as_bytes())?;
                     }
@@ -590,7 +590,7 @@ fn merge_hybrid(
     Ok(())
 }
 
-// ── 마커블록 헬퍼 (순수 — unit test 대상) ───────────────────────
+// ── 마커블록 헬퍼 (순수: unit test 대상) ───────────────────────
 
 /// 텍스트에서 마커블록의 [시작, 끝) 바이트 범위 (마커 라인 포함, 끝 개행 포함)
 pub fn extract_block(text: &str) -> Option<(usize, usize)> {
@@ -663,12 +663,12 @@ pub(crate) fn read_baseline_block(root: &Path, dest: &str) -> Option<String> {
     block_of(&text).map(str::to_string)
 }
 
-/// pre-v2.15 legacy 잔재 감지 — **안내만**(비이전, 비접촉, 차단하지 않음). (S024 t09)
+/// pre-v2.15 legacy 잔재 감지: **안내만**(비이전, 비접촉, 차단하지 않음). (S024 t09)
 /// v2.16에서 legacy 레이아웃 지원이 제거되어, 미이전 프로젝트에 update를 실행하면
 /// `.elf/managed/`에 새 사본이 생기고 구 파일은 참조 없는 파일로 남는다. managed 규칙명이
 /// `0_Meta/`에 남아 있으면 그 상태이므로 2단계 업그레이드 경로를 경고로 안내한다.
-/// (감지 대상 = 규칙 5종 고정명 — `0_Meta/`는 사용자 영역이라 동명 파일은 잔재 외 비개연.)
-/// `0_Meta/`에 남은 구 규칙 사본(pre-2.15 배치) — update 경고와 `check files` 공용.
+/// (감지 대상 = 규칙 5종 고정명: `0_Meta/`는 사용자 영역이라 동명 파일은 잔재 외 비개연.)
+/// `0_Meta/`에 남은 구 규칙 사본(pre-2.15 배치): update 경고와 `check files` 공용.
 pub(crate) fn legacy_rule_copies(root: &Path) -> Vec<String> {
     const LEGACY_RULE_NAMES: [&str; 5] = [
         "EliRule.md",
@@ -684,16 +684,16 @@ pub(crate) fn legacy_rule_copies(root: &Path) -> Vec<String> {
         .collect()
 }
 
-/// `0_Meta/`에 남은 구 규칙 사본 안내 — `elf update`가 옮기지 못한 경우(같은 이름이 `.elf/managed/`에도 있음)만 남음.
+/// `0_Meta/`에 남은 구 규칙 사본 안내: `elf update`가 옮기지 못한 경우(같은 이름이 `.elf/managed/`에도 있음)만 남음.
 pub(crate) fn legacy_copies_message(root: &Path, leftovers: &[String]) -> String {
     if root.join(".elf").join("managed").join("EliRule.md").is_file() {
         format!(
-            "old rule copies remain ({}) — the current rules are in .elf/managed/ and these copies are not read; move any project-specific edits into 0_Meta/ProjectRule.md, then delete them",
+            "old rule copies remain ({}); the current rules are in .elf/managed/ and these copies are not read; move any project-specific edits into 0_Meta/ProjectRule.md, then delete them",
             leftovers.join(", ")
         )
     } else {
         format!(
-            "rule files of the earlier layout remain ({}) — `elf update` moves them to .elf/managed/ (as delivered = replaced by the current version, edited = kept with a .elf-new beside them)",
+            "rule files of the earlier layout remain ({}): `elf update` moves them to .elf/managed/ (as delivered = replaced by the current version, edited = kept with a .elf-new beside them)",
             leftovers.join(", ")
         )
     }
@@ -728,10 +728,10 @@ fn write_adopted_config(root: &Path, lang: &str) -> io::Result<()> {
     fs::write(root.join(".elf").join("config.json"), text)
 }
 
-/// git 작업트리가 dirty면 경고 (차단하지 않음 — git 없는 프로젝트도 지원).
-/// 발화 기준(S021 t15): **추적 파일 변경**(porcelain 비-`??` 줄)이 있을 때만 — 사용자
+/// git 작업트리가 dirty면 경고 (차단하지 않음: git 없는 프로젝트도 지원).
+/// 발화 기준(S021 t15): **추적 파일 변경**(porcelain 비-`??` 줄)이 있을 때만: 사용자
 /// 미커밋 변경과 update 변경이 한 tree에 섞여 update만 선별 롤백할 수 없게 되는 실위험.
-/// untracked-only는 제외(추적 managed 파일의 롤백이 사용자 파일과 분리 가능 — 과경고 방지).
+/// untracked-only는 제외(추적 managed 파일의 롤백이 사용자 파일과 분리 가능: 과경고 방지).
 /// 예외: 커밋이 전무한 unborn HEAD는 롤백 기준 자체가 없어 경고 유지("commit first"가 정확한 조언).
 fn warn_if_git_dirty(root: &Path, report: &mut UpdateReport) {
     if !root.join(".git").exists() {
@@ -748,7 +748,7 @@ fn warn_if_git_dirty(root: &Path, report: &mut UpdateReport) {
     }
     let stdout = String::from_utf8_lossy(&o.stdout);
     let tracked_changes = stdout.lines().any(|l| !l.starts_with("??"));
-    // untracked-only일 때만 평가(지연) — 커밋 0개면 rev-parse HEAD 실패 = unborn
+    // untracked-only일 때만 평가(지연): 커밋 0개면 rev-parse HEAD 실패 = unborn
     let unborn_head = || {
         !std::process::Command::new("git")
             .arg("-C")
@@ -760,12 +760,12 @@ fn warn_if_git_dirty(root: &Path, report: &mut UpdateReport) {
     };
     if tracked_changes {
         report.warn(
-            "git working tree is dirty — your uncommitted changes and this update's changes would mix in one tree, so the update alone could not be rolled back cleanly; commit or stash first"
+            "git working tree is dirty; your uncommitted changes and this update's changes would mix in one tree, so the update alone could not be rolled back cleanly; commit or stash first"
                 .to_string(),
         );
     } else if unborn_head() {
         report.warn(
-            "no git commit yet — there is no baseline to roll this update back to; commit first"
+            "no git commit yet; there is no baseline to roll this update back to; commit first"
                 .to_string(),
         );
     }

@@ -1,4 +1,4 @@
-//! 콘텐츠 해시 — CRLF→LF 정규화 후 sha256.
+//! 콘텐츠 해시: CRLF→LF 정규화 후 sha256.
 //! autocrlf 환경에서 dest가 CRLF로 checkout되어도 정본(LF)과 동일 해시를 보장
 //! (Git_Hook_Governance §5의 "git hash-object" 교훈을 git 비의존으로 이식).
 

@@ -1,11 +1,11 @@
-//! 세션 로그 헤더 — YAML front matter 고정 6키 (P022 §3, S044 t12~t20; handoff 삭제 v3.11 S066 t02).
+//! 세션 로그 헤더: YAML front matter 고정 6키 (P022 §3, S044 t12~t20; handoff 삭제 v3.11 S066 t02).
 //!
 //! 형식: 파일 맨 앞 `---`, 키 6개가 정해진 순서로 한 줄씩, `---`. 날짜와 status는 따옴표 없이,
 //! 자유 텍스트(goal, conclusion, user_note)는 항상 작은따옴표(안의 `'`는 `''`), 빈 값 `''`.
 //! 파서는 이 모양만 받음(누락, 추가, 순서 어긋남 = 형식 오류, 줄 번호와 기대 키 보고).
 //! 예외 = 3.10 이전에 만든 로그의 7키 꼴(goal 다음 줄에 `handoff`): 그대로 읽고, 헤더를 다시 쓸 때 그 줄을
 //! 값 그대로 둠(`has_handoff`). 새 로그에는 쓰지 않음.
-//! 헤더는 elf 명령만 씀(LogConvention §2) — 렌더는 항상 같은 바이트를 냄.
+//! 헤더는 elf 명령만 씀(LogConvention §2): 렌더는 항상 같은 바이트를 냄.
 
 /// 고정 키 순서(새 로그).
 pub const KEYS: [&str; 6] = ["created", "modified", "status", "goal", "conclusion", "user_note"];
@@ -45,7 +45,7 @@ pub struct Header {
     pub goal: String,
     /// 3.10 이전 로그의 handoff 값(지난 기록). 새 로그는 빈 값
     pub handoff: String,
-    /// 헤더에 handoff 줄이 있음(3.10 이전에 만든 로그) — 렌더 때 그 줄을 유지
+    /// 헤더에 handoff 줄이 있음(3.10 이전에 만든 로그): 렌더 때 그 줄을 유지
     pub has_handoff: bool,
     pub conclusion: String,
     pub user_note: String,
@@ -66,7 +66,7 @@ impl Header {
     }
 }
 
-/// 헤더 형식 오류 — 줄 번호(1부터)와 기대한 것.
+/// 헤더 형식 오류: 줄 번호(1부터)와 기대한 것.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeaderError {
     pub line: usize,

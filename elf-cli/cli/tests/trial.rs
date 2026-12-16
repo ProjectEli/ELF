@@ -1,4 +1,4 @@
-//! trial 통합 — `trial new`(만들기, Phase 1) + `trial write`(Phase 1 수정, Phase 2), 진입 파일 배치, pointer tier.
+//! trial 통합: `trial new`(만들기, Phase 1) + `trial write`(Phase 1 수정, Phase 2), 진입 파일 배치, pointer tier.
 
 use elf_cli::init::{InitOptions, run_init, run_init_ex};
 use elf_cli::session::{SessionError, SessionNewOptions, run_session_new};
@@ -40,7 +40,7 @@ fn e2e_new_from_write_revise_and_phase2() {
     let out = elf(&root, &["trial", "new", "3파장 sweep", "--from", "p1.md"]);
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let so = String::from_utf8_lossy(&out.stdout);
-    assert!(so.contains("t01 Phase 1 written") && so.contains("stop — show Phase 1 to the user"), "{so}");
+    assert!(so.contains("t01 Phase 1 written") && so.contains("stop; show Phase 1 to the user"), "{so}");
     // v3.11(S066 t02): 파일의 handoff 키는 무시하고 알림, 새 로그의 헤더에는 handoff 줄이 없음
     assert!(so.contains("the handoff key is ignored"), "{so}");
     assert!(!fs::read_to_string(root.join("2_Log/S/S001_log.md")).unwrap().contains("handoff"));

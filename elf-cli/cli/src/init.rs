@@ -1,11 +1,11 @@
-//! `elf init` — 프로젝트 스캐폴드 실행 (t03).
+//! `elf init`: 프로젝트 스캐폴드 실행 (t03).
 //! 순수 planner(plan_dirs/plan_init)를 소비해 FS에 반영하는 executor.
 //!
-//! 불변식 (S007 t02 재점검 §1): **managed/hybrid는 placeholder 치환 금지** — embed 정본
+//! 불변식 (S007 t02 재점검 §1): **managed/hybrid는 placeholder 치환 금지**: embed 정본
 //! 바이트 그대로 배치해야 stamp 해시 비교(update 편집감지)가 성립한다. 치환은 user tier에만 허용.
 //!
 //! 모드 (P018): `run_init`(subfolder, 기존) = `parent/<name>` 신규. `run_init_ex`(in_place) =
-//! `parent`(cwd) 현재 폴더 도입은 비파괴 — 기존 파일 미덮어쓰기(누락분만; managed/hybrid 충돌은 `<dest>.elf-new`).
+//! `parent`(cwd) 현재 폴더 도입은 비파괴: 기존 파일 미덮어쓰기(누락분만; managed/hybrid 충돌은 `<dest>.elf-new`).
 
 use std::fs;
 use std::io;
@@ -17,26 +17,26 @@ use crate::plan::{self, KeepFile};
 
 pub struct InitOptions {
     pub name: String,
-    /// preset 이름 (full/exp/sw/minimal — 연구 preset = 이름과 같은 주 모듈 + paper). modules 지정 시 무시.
+    /// preset 이름 (full/exp/sw/minimal: 연구 preset = 이름과 같은 주 모듈 + paper). modules 지정 시 무시.
     pub preset: String,
     /// custom 모듈 선택 (Some이면 preset 대신 사용)
     pub modules: Option<Vec<String>>,
-    /// (qa preset 전용) 사전 생성할 카테고리 폴더 — 비면 0개(수요 기반 생성). 그 외 preset은 무시.
+    /// (qa preset 전용) 사전 생성할 카테고리 폴더: 비면 0개(수요 기반 생성). 그 외 preset은 무시.
     pub categories: Vec<String>,
     pub lang: String,
-    /// YYYY-MM-DD — 주입형(테스트 결정성; 프로덕션은 main이 오늘 날짜 주입)
+    /// YYYY-MM-DD: 주입형(테스트 결정성; 프로덕션은 main이 오늘 날짜 주입)
     pub date: String,
 }
 
 #[derive(Debug)]
 pub enum InitError {
-    /// 대상 폴더가 이미 존재 — refuse (exit 3)
+    /// 대상 폴더가 이미 존재: refuse (exit 3)
     TargetExists(PathBuf),
-    /// in-place 대상이 이미 ELF 프로젝트(.elf/manifest.json 존재) — refuse → `elf update` (exit 3)
+    /// in-place 대상이 이미 ELF 프로젝트(.elf/manifest.json 존재): refuse → `elf update` (exit 3)
     AlreadyElf(PathBuf),
     /// 미지 preset/module 등 계획 오류
     Plan(String),
-    /// 내장 데이터 불일치 등 — 손상된 설치 의심 (panic 대신 안내, t09 정책)
+    /// 내장 데이터 불일치 등: 손상된 설치 의심 (panic 대신 안내, t09 정책)
     Internal(String),
     Io(io::Error),
 }
@@ -47,13 +47,13 @@ impl std::fmt::Display for InitError {
             InitError::TargetExists(p) => write!(f, "refuse: {} already exists", p.display()),
             InitError::AlreadyElf(p) => write!(
                 f,
-                "refuse: {} is already an ELF project — use `elf update`",
+                "refuse: {} is already an ELF project; use `elf update`",
                 p.display()
             ),
             InitError::Plan(s) => write!(f, "plan: {s}"),
             InitError::Internal(s) => write!(
                 f,
-                "internal: {s} — corrupted install? run `elf self update` or reinstall"
+                "internal: {s}; corrupted install? run `elf self update` or reinstall"
             ),
             InitError::Io(e) => write!(f, "io: {e}"),
         }
@@ -66,7 +66,7 @@ impl From<io::Error> for InitError {
     }
 }
 
-/// init 실행 결과 — in-place 비파괴 배치의 집계(created/skipped/.elf-new) + 대상 경로.
+/// init 실행 결과: in-place 비파괴 배치의 집계(created/skipped/.elf-new) + 대상 경로.
 #[derive(Debug, Default)]
 pub struct InitReport {
     pub target: PathBuf,
@@ -85,7 +85,7 @@ pub fn run_init(parent: &Path, opts: &InitOptions) -> Result<PathBuf, InitError>
 }
 
 /// ELF 프로젝트 scaffold.
-/// - `in_place=false`: `parent/<name>` 신규 생성(기존 존재 시 거부) — 기존 동작.
+/// - `in_place=false`: `parent/<name>` 신규 생성(기존 존재 시 거부): 기존 동작.
 /// - `in_place=true` : `parent`(=cwd) 현재 폴더에 도입. `.elf/manifest.json` 존재 시 거부(→`update`).
 ///   기존 파일은 **절대 덮어쓰지 않음**(누락분만 추가; managed/hybrid 충돌은 `<dest>.elf-new`).
 /// - `dry_run`: FS 미기록(plan만 산출). `force`: 기존 파일도 덮어씀.
@@ -110,10 +110,10 @@ pub fn run_init_ex(
         return Err(InitError::TargetExists(target));
     }
 
-    // 현재 폴더 도입 전에 세션 기록 유무를 판정(이후 배치하는 Registry 템플릿의 예시 행과 구분 — S042 t04)
+    // 현재 폴더 도입 전에 세션 기록 유무를 판정(이후 배치하는 Registry 템플릿의 예시 행과 구분: S042 t04)
     let had_session_records = in_place && crate::session::has_session_records(&target);
 
-    // preset에 따라 계보 manifest 선택 — qa=질문 아카이브, 그 외=연구(general은 v2.27 삭제 — 미지 preset으로 거부)
+    // preset에 따라 계보 manifest 선택: qa=질문 아카이브, 그 외=연구(general은 v2.27 삭제: 미지 preset으로 거부)
     let kind = manifest::kind_from_preset(&opts.preset);
     let base = manifest::embedded_kind(kind);
     // 프로젝트 언어로 배포 entry 해석 (P016 §9)
@@ -124,7 +124,7 @@ pub fn run_init_ex(
         ..Default::default()
     };
 
-    // 1. 폴더 scaffold — keepfile은 **빈 dir에만**(in-place 기존 콘텐츠 보호; fresh dir는 항상 빈)
+    // 1. 폴더 scaffold: keepfile은 **빈 dir에만**(in-place 기존 콘텐츠 보호; fresh dir는 항상 빈)
     let dir_plan = match &opts.modules {
         Some(keys) => {
             let refs: Vec<&str> = keys.iter().map(String::as_str).collect();
@@ -132,7 +132,7 @@ pub fn run_init_ex(
         }
         None => plan::plan_dirs(&m, &opts.preset),
     }
-    // 연구 manifest의 preset 목록에는 qa가 없음(별도 manifest) — 미지 preset 안내에 함께 표기
+    // 연구 manifest의 preset 목록에는 qa가 없음(별도 manifest): 미지 preset 안내에 함께 표기
     .map_err(|e| {
         InitError::Plan(if kind == manifest::Kind::Research && e.starts_with("unknown preset") {
             format!("{e}, or qa (question archive)")
@@ -168,7 +168,7 @@ pub fn run_init_ex(
         }
     }
 
-    // (qa) 사용자 지정 카테고리 폴더 — `<cat>/` + `<cat>/archive/` (각 .gitkeep). 경로 탈출 방지.
+    // (qa) 사용자 지정 카테고리 폴더: `<cat>/` + `<cat>/archive/` (각 .gitkeep). 경로 탈출 방지.
     if opts.preset == "qa" {
         for cat in &opts.categories {
             if cat.is_empty() || cat.contains('/') || cat.contains('\\') || cat.contains("..") {
@@ -185,13 +185,13 @@ pub fn run_init_ex(
         }
     }
 
-    // 2. 빈 루트 파일 (generator parity) — 부재 시만(기존 LICENSE 등 보호). 연구 preset만.
+    // 2. 빈 루트 파일 (generator parity): 부재 시만(기존 LICENSE 등 보호). 연구 preset만.
     if opts.preset != "qa" {
         place_empty(&target, ".gitattributes", force, dry_run, &mut report)?;
         place_empty(&target, "LICENSE", force, dry_run, &mut report)?;
     }
 
-    // 3. manifest 파일 배치 — 하이브리드 충돌(user skip / managed, hybrid `.elf-new`)
+    // 3. manifest 파일 배치: 하이브리드 충돌(user skip / managed, hybrid `.elf-new`)
     for a in plan::plan_init(&m) {
         let rel = a
             .src
@@ -225,7 +225,7 @@ pub fn run_init_ex(
                 fs::create_dir_all(dir)?;
             }
             match a.tier {
-                // pointer도 정본 바이트 그대로 (placeholder 없음 — sha 비교 성립 유지)
+                // pointer도 정본 바이트 그대로 (placeholder 없음: sha 비교 성립 유지)
                 Tier::Managed | Tier::Hybrid | Tier::Pointer => fs::write(&dest, file.contents())?,
                 Tier::User => {
                     let text = file.contents_utf8().expect("user-tier templates must be UTF-8");
@@ -236,22 +236,22 @@ pub fn run_init_ex(
         report.created.push(a.dest.clone());
     }
 
-    // 4. 세션 로그 폴더: 연구 preset 전용. 첫 세션은 만들지 않음 — `elf session new "<제목>" --goal '<목표>'`가
+    // 4. 세션 로그 폴더: 연구 preset 전용. 첫 세션은 만들지 않음: `elf session new "<제목>" --goal '<목표>'`가
     //    목표와 함께 만듦(헤더는 명령만 씀, S044 t35). 이전 형식 세션 기록이 있으면 이관 안내(S042 t04).
     if opts.preset != "qa" {
         if had_session_records && !crate::logs::legacy_markers(&target).is_empty() {
-            report.notes.push("this folder has session records in the earlier layout — run `elf update` to migrate them".into());
+            report.notes.push("this folder has session records in the earlier layout; run `elf update` to migrate them".into());
         }
         if !dry_run {
             fs::create_dir_all(target.join("2_Log/S"))?;
         }
     }
 
-    // 5. .elf/ control plane: config + version stamp + manifest stamp + hybrid baseline (marker — 항상)
+    // 5. .elf/ control plane: config + version stamp + manifest stamp + hybrid baseline (marker: 항상)
     if !dry_run {
         let elf_dir = target.join(".elf");
         fs::create_dir_all(&elf_dir)?;
-        // preset = 계보 정체성 영속화 — update/status가 이 값으로 정본 세트를 선택 (S026).
+        // preset = 계보 정체성 영속화: update/status가 이 값으로 정본 세트를 선택 (S026).
         // 현재 폴더 도입: 기존 config의 키(created, tsa, autoread 등)를 보존하고 name, lang, preset만 설정(S042 t04).
         // `--modules` = preset `custom` + `modules` 목록(실제 모듈과 표기 일치).
         let mut config = match fs::read_to_string(elf_dir.join("config.json"))
@@ -281,10 +281,10 @@ pub fn run_init_ex(
             serde_json::to_string_pretty(&serde_json::Value::Object(config)).expect("config serializes");
         config_text.push('\n');
         fs::write(elf_dir.join("config.json"), config_text)?;
-        // 프로젝트 manifest = 정본 + elf_version(schema 2) — 버전 파일 `.elf/version`은 쓰지 않음(P022 §8)
+        // 프로젝트 manifest = 정본 + elf_version(schema 2): 버전 파일 `.elf/version`은 쓰지 않음(P022 §8)
         fs::write(elf_dir.join("manifest.json"), manifest::project_json(kind))?;
 
-        // hybrid 배포본 baseline (블록 내 편집 감지의 비교 기준 — update가 사용)
+        // hybrid 배포본 baseline (블록 내 편집 감지의 비교 기준: update가 사용)
         for e in &m.files {
             if e.tier == Tier::Hybrid {
                 let rel = e.src.strip_prefix("templates/").ok_or_else(|| {
@@ -301,19 +301,19 @@ pub fn run_init_ex(
             }
         }
 
-        // autoread 훅 (기본 켬 — S031 t06): 신규 scaffold는 config 키 미기재(부재=on)로 켜지고,
+        // autoread 훅 (기본 켬: S031 t06): 신규 scaffold는 config 키 미기재(부재=on)로 켜지고,
         // 훅은 여기서 최초 배치. in-place에서 기존 settings.json이 malformed면 skip 기록
-        // (비파괴 — init을 막지 않고 `elf update`/`elf autoread enable`이 재시도 경로).
+        // (비파괴: init을 막지 않고 `elf update`/`elf autoread enable`이 재시도 경로).
         match crate::autoread::install_hooks(&target) {
             Ok(true) => report.created.push(".claude/settings.json (autoread hooks)".into()),
             Ok(false) => {}
             Err(crate::autoread::AutoreadError::Refuse(e)) => {
-                report.skipped.push(format!(".claude/settings.json — {e}"));
+                report.skipped.push(format!(".claude/settings.json: {e}"));
             }
             Err(crate::autoread::AutoreadError::Io(e)) => return Err(InitError::Io(e)),
         }
 
-        // 생성 파일: 세션 목록 Registry.md(빈 목록) — config의 언어를 읽으므로 config 작성 뒤
+        // 생성 파일: 세션 목록 Registry.md(빈 목록): config의 언어를 읽으므로 config 작성 뒤
         if opts.preset != "qa" && crate::logs::legacy_markers(&target).is_empty() {
             for w in crate::logs::refresh(&target)? {
                 report.notes.push(w);
@@ -352,7 +352,7 @@ fn elf_new_path(dest: &Path) -> PathBuf {
     PathBuf::from(s)
 }
 
-/// user tier 전용 placeholder 치환 (dest 기준 — 토큰이 파일별 역사적 상이).
+/// user tier 전용 placeholder 치환 (dest 기준: 토큰이 파일별 역사적 상이).
 /// 토큰 통일, 데이터화는 manifest schema 확장 시 재검토 (S007 §5).
 fn substitute_user(dest: &str, text: &str, o: &InitOptions) -> String {
     match dest {

@@ -9,7 +9,7 @@ struct Cli {
     command: Commands,
 }
 
-// (주의: doc comment(`///`)는 help로 노출됨 — 내부 표기 금지, 회귀 테스트가 게이트. P011 t09)
+// (주의: doc comment(`///`)는 help로 노출됨: 내부 표기 금지, 회귀 테스트가 게이트. P011 t09)
 #[derive(Subcommand)]
 enum Commands {
     /// 새 ELF 프로젝트 스캐폴드 생성 / Scaffold an ELF project (생략 시 현재 폴더에 in-place)
@@ -28,17 +28,17 @@ enum Commands {
         /// 기존 파일도 덮어씀 / overwrite existing files
         #[arg(long)]
         force: bool,
-        /// preset: full | exp | sw | minimal | qa — 연구 preset = 이름과 같은 주 모듈 + paper (full = 전체, minimal = 없음); qa = 질문 아카이브 / research presets = the module of the same name + paper; qa = question archive
-        /// (생략 시 full — 기존 ELF 폴더에서 이름 없이 실행하면 그 config의 preset / omit = full, or the existing config's preset in place)
+        /// preset: full | exp | sw | minimal | qa: 연구 preset = 이름과 같은 주 모듈 + paper (full = 전체, minimal = 없음); qa = 질문 아카이브 / research presets = the module of the same name + paper; qa = question archive
+        /// (생략 시 full: 기존 ELF 폴더에서 이름 없이 실행하면 그 config의 preset / omit = full, or the existing config's preset in place)
         #[arg(long, conflicts_with = "modules")]
         preset: Option<String>,
-        /// custom 모듈 선택 / custom modules (쉼표 구분: hw,fab,sw,exp,paper) — preset 대신
+        /// custom 모듈 선택 / custom modules (쉼표 구분: hw,fab,sw,exp,paper): preset 대신
         #[arg(long, value_delimiter = ',')]
         modules: Option<Vec<String>>,
-        /// (qa preset) 사전 생성 카테고리 / pre-create categories (쉼표 구분) — 기본 0개(수요 기반)
+        /// (qa preset) 사전 생성 카테고리 / pre-create categories (쉼표 구분): 기본 0개(수요 기반)
         #[arg(long, value_delimiter = ',')]
         categories: Option<Vec<String>>,
-        /// 프로젝트 언어 / project language (AI 응답 언어 — .elf/config.json; 생략 시 ko-KR 또는 기존 config 값 / omit = ko-KR, or the existing config's value in place)
+        /// 프로젝트 언어 / project language (AI 응답 언어: .elf/config.json; 생략 시 ko-KR 또는 기존 config 값 / omit = ko-KR, or the existing config's value in place)
         #[arg(long)]
         lang: Option<String>,
     },
@@ -90,9 +90,9 @@ enum Commands {
         #[command(subcommand)]
         cmd: Option<LogCmd>,
     },
-    /// 점검 / Check versions, setup, ELF-managed files, and session logs (범위 생략 = 전체, 읽기전용 — logs가 폴더 한 단계 어긋난 링크를 고치는 것만 예외 / read-only except that logs fixes links one folder level off; 문제 시 exit 4)
+    /// 점검 / Check versions, setup, ELF-managed files, and session logs (범위 생략 = 전체, 읽기전용: logs가 폴더 한 단계 어긋난 링크를 고치는 것만 예외 / read-only except that logs fixes links one folder level off; 문제 시 exit 4)
     Check {
-        /// 범위 / scope: version (CLI와 프로젝트 manifest), setup (git, 훅, autoread), files (ELF 관리 파일), logs (세션 로그, Registry.md) — 생략 = 전체 요약
+        /// 범위 / scope: version (CLI와 프로젝트 manifest), setup (git, 훅, autoread), files (ELF 관리 파일), logs (세션 로그, Registry.md): 생략 = 전체 요약
         #[arg(value_enum)]
         scope: Option<CheckScope>,
     },
@@ -115,7 +115,7 @@ enum Commands {
     /// (구 이름) 환경 + 프로젝트 진단 / environment + project diagnosis (alias of the setup and files checks)
     #[command(hide = true)]
     Doctor,
-    /// 연구 기록 시점인증 / Research-record timestamping (manifest + RFC 3161 TSA, opt-in) — 하위 명령 없음 = 오늘 manifest의 시점 토큰 요청 / no subcommand = request today's timestamp token
+    /// 연구 기록 시점인증 / Research-record timestamping (manifest + RFC 3161 TSA, opt-in): 하위 명령 없음 = 오늘 manifest의 시점 토큰 요청 / no subcommand = request today's timestamp token
     #[command(args_conflicts_with_subcommands = true)]
     Tsa {
         #[command(subcommand)]
@@ -127,7 +127,7 @@ enum Commands {
         #[arg(long)]
         quiet: bool,
     },
-    /// 세션 시작, compact 후 거버넌스 자동 주입 / Governance digest at session start and after context reconstruction (기본 켬/default-on) — 하위 명령 없음 = digest 출력 / no subcommand = print the digest
+    /// 세션 시작, compact 후 거버넌스 자동 주입 / Governance digest at session start and after context reconstruction (기본 켬/default-on): 하위 명령 없음 = digest 출력 / no subcommand = print the digest
     Autoread {
         #[command(subcommand)]
         cmd: Option<AutoreadCmd>,
@@ -139,10 +139,10 @@ enum Commands {
         cmd: Option<DeprecateCmd>,
         /// 대상 / target: S### | G### | P### | project-relative path (omit = list; omit with --restore)
         target: Option<String>,
-        /// trial 단위 / one trial (e.g. t03) — leaves the numbered heading and a marker line
+        /// trial 단위 / one trial (e.g. t03): leaves the numbered heading and a marker line
         #[arg(long, value_name = "tNN")]
         trial: Option<String>,
-        /// 절 단위 / one section of --trial (e.g. 해석 or Interpretation) — the heading goes with the body
+        /// 절 단위 / one section of --trial (e.g. 해석 or Interpretation): the heading goes with the body
         #[arg(long, value_name = "NAME", requires = "trial")]
         section: Option<String>,
         /// 표시 블록 / the block wrapped in <!-- deprecate:begin --> … <!-- deprecate:end -->
@@ -227,11 +227,11 @@ enum DeprecateCmd {
 
 #[derive(Subcommand)]
 enum AutoreadCmd {
-    /// 켬 / Enable (config `"autoread": true` + Claude Code hooks — 멱등/idempotent, 프로젝트 단위)
+    /// 켬 / Enable (config `"autoread": true` + Claude Code hooks: 멱등/idempotent, 프로젝트 단위)
     Enable,
-    /// 끔 / Disable (config `"autoread": false` — 훅은 잔존, no-op/hooks stay but no-op)
+    /// 끔 / Disable (config `"autoread": false`: 훅은 잔존, no-op/hooks stay but no-op)
     Disable,
-    /// 상태 / Status (config, hooks, pending markers — 읽기전용/read-only)
+    /// 상태 / Status (config, hooks, pending markers: 읽기전용/read-only)
     Status,
     /// (내부) 하네스 훅 진입점 / harness hook entrypoint (stdin JSON)
     #[command(hide = true)]
@@ -243,11 +243,11 @@ enum AutoreadCmd {
 
 #[derive(Subcommand)]
 enum TsaCmd {
-    /// 기능 도입 / Enable (config + hooks + baseline record — 멱등/idempotent, 기존 훅 비파괴)
+    /// 기능 도입 / Enable (config + hooks + baseline record: 멱등/idempotent, 기존 훅 비파괴)
     Enable,
-    /// 기능 해제 / Disable (config off + elf 훅만 제거 — 증거 `0_Meta/tsa/`는 보존/kept)
+    /// 기능 해제 / Disable (config off + elf 훅만 제거: 증거 `0_Meta/tsa/`는 보존/kept)
     Disable,
-    /// 상태 / Status (enabled, hooks, evidence counts — 읽기전용/read-only)
+    /// 상태 / Status (enabled, hooks, evidence counts: 읽기전용/read-only)
     Status,
     /// 해시 기록 / Record hashes of staged files into today's manifest (pre-commit 훅이 호출)
     Record {
@@ -274,7 +274,7 @@ enum SessionCmd {
     New {
         /// 세션 제목 / session title
         title: String,
-        /// 세션 목표 1-2문장(필수 — 이전 형식 저장소에서는 쓰지 않음) / the session goal in 1-2 sentences (required; not used in a project still in the 2.27 layout)
+        /// 세션 목표 1-2문장(필수: 이전 형식 저장소에서는 쓰지 않음) / the session goal in 1-2 sentences (required; not used in a project still in the 2.27 layout)
         #[arg(long)]
         goal: Option<String>,
         /// 거버넌스 세션 / governance session (rules, structure, templates, tool settings) → 2_Log/G/
@@ -306,7 +306,7 @@ enum LogCmd {
     Show {
         /// S### | G###
         id: String,
-        /// tNN — 그 trial 본문 / print this trial's text
+        /// tNN: 그 trial 본문 / print this trial's text
         trial: Option<String>,
     },
 }
@@ -317,7 +317,7 @@ enum TrialCmd {
     New {
         /// trial 제목 / trial title (생략 시 placeholder 유지 / omit = keep placeholder)
         title: Option<String>,
-        /// 대상 세션 / target session (S### or G### — 생략 시 진행 중 세션이 하나일 때 그것)
+        /// 대상 세션 / target session (S### or G###: 생략 시 진행 중 세션이 하나일 때 그것)
         #[arg(long)]
         session: Option<String>,
         /// Phase 1 파일 / Phase 1 sections file
@@ -326,7 +326,7 @@ enum TrialCmd {
     },
     /// trial 절 쓰기 / Write the sections in a file into a trial: Phase 1 (replace, until Phase 2 exists) or Phase 2 (once)
     Write {
-        /// 대상 trial / target trial (tNN — 생략 시 그 세션의 마지막 trial)
+        /// 대상 trial / target trial (tNN: 생략 시 그 세션의 마지막 trial)
         trial: Option<String>,
         /// 대상 세션 / target session (S### or G###)
         #[arg(long)]
@@ -347,7 +347,7 @@ fn main() {
     // 실행 위임(v3.0, v3.9 판별 폴더): 실행기는 프로젝트 줄의 판(프로젝트 밖은 기본 판)을 보관소에서 실행
     dispatch::maybe_dispatch();
     let cli = Cli::parse();
-    // autoread 배너 — 재구성 마커 대기 중이면 모든 명령 출력 선두 1행(보조 주입 채널: auto-compact
+    // autoread 배너: 재구성 마커 대기 중이면 모든 명령 출력 선두 1행(보조 주입 채널: auto-compact
     // 직후 프롬프트 미경유 경로 커버). 제외 = autoread 자신(훅 출력 계약, digest 중복), tsa quiet(훅 경로).
     let banner_suppressed = matches!(cli.command, Commands::Autoread { .. })
         || matches!(
@@ -449,7 +449,7 @@ fn main() {
             match init::run_init_ex(&cwd, &opts, in_place, dry_run, force) {
                 Ok(report) => {
                     if dry_run {
-                        println!("[elf] dry-run — nothing written");
+                        println!("[elf] dry-run; nothing written");
                     }
                     println!(
                         "[elf] {} {} (ELF {}, preset: {}, lang: {})",
@@ -477,7 +477,7 @@ fn main() {
                         }
                         println!("[elf]   existing files left untouched");
                     }
-                    // 진입 안내는 계보별 실재 파일로 — qa는 0_Meta 없음 (S026 부수 수정)
+                    // 진입 안내는 계보별 실재 파일로: qa는 0_Meta 없음 (S026 부수 수정)
                     let kind = manifest::kind_from_preset(&opts.preset);
                     let next = match kind {
                         manifest::Kind::Qa => "README.md",
@@ -485,7 +485,7 @@ fn main() {
                     };
                     println!("[elf] next: open {next}");
                     if kind != manifest::Kind::Qa && report.created.iter().any(|c| c == "2_Log/S001_log.md") {
-                        // v2.22: S001 로그는 헤더만(t01 stub 제거) — 첫 trial은 `elf trial new`
+                        // v2.22: S001 로그는 헤더만(t01 stub 제거): 첫 trial은 `elf trial new`
                         println!("[elf] next: elf trial new \"<title>\" → S001 t01 (the session log holds the header only)");
                     }
                 }
@@ -530,11 +530,11 @@ fn main() {
                     std::process::exit(code);
                 }
             };
-            // 이관 미리보기 폴더 준비(이관할 것이 있을 때만) — 잘못된 위치는 usage 오류
+            // 이관 미리보기 폴더 준비(이관할 것이 있을 때만): 잘못된 위치는 usage 오류
             let preview_for = |root: &std::path::Path| -> Option<std::path::PathBuf> {
                 let o = out.as_deref()?;
                 if !migrate::needed(root) {
-                    println!("[elf] --out: nothing to migrate here — no preview written");
+                    println!("[elf] --out: nothing to migrate here; no preview written");
                     return None;
                 }
                 match migrate::prepare_preview(root, o) {
@@ -545,9 +545,9 @@ fn main() {
                     }
                 }
             };
-            // `.elf/` 없는 2.0~2.4.0 프로젝트(규칙이 `0_Meta/`)도 프로젝트로 갱신 — 합성 stamp(v3.0.2 S046)
+            // `.elf/` 없는 2.0~2.4.0 프로젝트(규칙이 `0_Meta/`)도 프로젝트로 갱신: 합성 stamp(v3.0.2 S046)
             let Some(root) = update::find_project_root(&cwd).or_else(|| earlier::find_root(&cwd)) else {
-                // 로그만 있는 폴더(`.elf/` 없음, 예: 프레임워크 `_dev`) — 구조 이관만
+                // 로그만 있는 폴더(`.elf/` 없음, 예: 프레임워크 `_dev`): 구조 이관만
                 if let Some(lr) = session::find_log_root(&cwd)
                     && migrate::needed(&lr)
                 {
@@ -566,9 +566,9 @@ fn main() {
                                 println!("[elf] {l}");
                             }
                             if dry_run {
-                                println!("[elf] log-only folder (no .elf/) — the migration covers the logs only (dry-run — nothing written)");
+                                println!("[elf] log-only folder (no .elf/); the migration covers the logs only (dry-run; nothing written)");
                             } else {
-                                println!("[elf] log-only folder (no .elf/) — migrated the logs only");
+                                println!("[elf] log-only folder (no .elf/); migrated the logs only");
                             }
                         }
                         Err(e) => {
@@ -594,7 +594,7 @@ fn main() {
                         report.changed,
                         report.conflicts,
                         report.warnings,
-                        if dry_run { " (dry-run — nothing written)" } else { "" }
+                        if dry_run { " (dry-run; nothing written)" } else { "" }
                     );
                 }
                 Err(update::UpdateError::NewerProject(m)) => {
@@ -676,13 +676,13 @@ fn main() {
                 std::process::exit(1);
             };
             let quiet = matches!(cmd, Some(TsaCmd::Record { quiet: true, .. })) || (cmd.is_none() && quiet);
-            // enabled 게이트: disable 후 타 훅에 수동 잔존한 호출 라인의 무해화 —
+            // enabled 게이트: disable 후 타 훅에 수동 잔존한 호출 라인의 무해화:
             // 훅 경로(quiet)는 침묵 성공, 직접 실행은 refuse 안내.
             if matches!(cmd, None | Some(TsaCmd::Record { .. })) && !tsa::is_enabled(&root) {
                 if quiet {
                     return;
                 }
-                eprintln!("[elf] tsa is disabled — run `elf tsa enable` first");
+                eprintln!("[elf] tsa is disabled; run `elf tsa enable` first");
                 std::process::exit(3);
             }
             let result = match cmd {
@@ -722,7 +722,7 @@ fn main() {
         Commands::Autoread { cmd } => {
             let cwd = std::env::current_dir().expect("cwd");
             match cmd {
-                // 훅 경로 — 전면 fail-open: 프로젝트 미탐지, stdin 오류, 내부 실패 전부 exit 0 무출력.
+                // 훅 경로: 전면 fail-open: 프로젝트 미탐지, stdin 오류, 내부 실패 전부 exit 0 무출력.
                 Some(AutoreadCmd::Hook { event }) => {
                     let Some(root) = update::find_project_root(&cwd) else { return };
                     let mut input = String::new();
@@ -740,7 +740,7 @@ fn main() {
                         );
                         std::process::exit(1);
                     };
-                    // 인수 없음 = 수동 digest (하네스 무관 fallback — 훅 없는 환경, 즉시 재정렬용) + 대기 마커 해제
+                    // 인수 없음 = 수동 digest (하네스 무관 fallback: 훅 없는 환경, 즉시 재정렬용) + 대기 마커 해제
                     let Some(cmd) = cmd else {
                         print!("{}", autoread::run_manual(&root));
                         return;
@@ -815,7 +815,7 @@ fn main() {
                 std::process::exit(code);
             }
             if matches!(cmd, Some(DeprecateCmd::Purge { .. })) {
-                eprintln!("[elf] error: `elf deprecate purge` was removed in 2.28 — deprecated content is kept compressed in .elf/deprecated/ (docs/deprecate.md)");
+                eprintln!("[elf] error: `elf deprecate purge` was removed in 2.28; deprecated content is kept compressed in .elf/deprecated/ (docs/deprecate.md)");
                 std::process::exit(2);
             }
             let result = match cmd {
@@ -868,7 +868,7 @@ fn main() {
                         println!("[elf] {l}");
                     }
                     if dry_run && !rep.changed {
-                        println!("[elf] dry-run — nothing written");
+                        println!("[elf] dry-run; nothing written");
                     } else if rep.changed {
                         println!("[elf] note: commit the document change and its .elf/deprecated/ store file together (LogConvention §6)");
                     }
@@ -892,7 +892,7 @@ fn main() {
             let now = chrono::Local::now().format("%Y-%m-%d %H:%M").to_string();
             match gallery::run_gallery(&root, &now) {
                 Ok(r) if !r.viz_present => {
-                    println!("[elf] 6_Exp/64_Viz/ not found — nothing to do");
+                    println!("[elf] 6_Exp/64_Viz/ not found; nothing to do");
                 }
                 Ok(r) => {
                     println!(
@@ -979,9 +979,9 @@ fn main() {
                             println!("[elf] warn: {w}");
                         }
                         if r.edited {
-                            println!("[elf] updated {} ({}) — conclusion, user_note replaced from the file; status stays complete, Registry.md updated", r.id, r.log_rel);
+                            println!("[elf] updated {} ({}); conclusion, user_note replaced from the file; status stays complete, Registry.md updated", r.id, r.log_rel);
                         } else {
-                            println!("[elf] closed {} ({}) — status complete, Registry.md updated (the file is not moved)", r.id, r.log_rel);
+                            println!("[elf] closed {} ({}); status complete, Registry.md updated (the file is not moved)", r.id, r.log_rel);
                             println!("[elf] next: tell the user which session was closed and its conclusion; to correct it later: `elf session close {} --from <file>` (LogConvention §5.2)", r.id);
                         }
                     }
@@ -991,7 +991,7 @@ fn main() {
             SessionCmd::FixHeaders { dry_run } => {
                 let root = log_root_or_exit();
                 if !legacy::active(&root) {
-                    eprintln!("[elf] error: `elf session fix-headers` was removed in 2.28 — log headers are YAML now");
+                    eprintln!("[elf] error: `elf session fix-headers` was removed in 2.28; log headers are YAML now");
                     std::process::exit(2);
                 }
                 std::process::exit(legacy::cli::fix_headers(&root, dry_run));
@@ -1052,7 +1052,7 @@ fn main() {
                     }
                     match r.phase {
                         0 => {
-                            println!("[elf] appended {} to {} ({}) — Phase 1 template", r.trial, r.log_rel, r.session);
+                            println!("[elf] appended {} to {} ({}); Phase 1 template", r.trial, r.log_rel, r.session);
                             println!(
                                 "[elf] next: fill Phase 1 ({}), or write it to a file and run `elf trial write --from <file>`; stop before running (LogConvention §5.1)",
                                 elf_cli::sections::names(&trial::PHASE1_REQUIRED, lang)
@@ -1060,12 +1060,12 @@ fn main() {
                         }
                         1 => {
                             println!(
-                                "[elf] {} Phase 1 written to {} ({}) — write {}",
+                                "[elf] {} Phase 1 written to {} ({}); write {}",
                                 r.trial, r.log_rel, r.session, r.writes
                             );
-                            println!("[elf] next: stop — show Phase 1 to the user and get confirmation; revise with `elf trial write --from <file>`; run only after approval (LogConvention §5.1)");
+                            println!("[elf] next: stop; show Phase 1 to the user and get confirmation; revise with `elf trial write --from <file>`; run only after approval (LogConvention §5.1)");
                             println!(
-                                "[elf] note: list expected figures in {}, and embed each into `### {}` the moment it is created — a table path is not an embed; sub-agent outputs included (LogConvention §2)",
+                                "[elf] note: list expected figures in {}, and embed each into `### {}` the moment it is created; a table path is not an embed; sub-agent outputs included (LogConvention §2)",
                                 sec("예상"),
                                 sec("관찰")
                             );
@@ -1110,11 +1110,11 @@ fn session_exit(e: session::SessionError, usage: &str) -> ! {
             std::process::exit(1);
         }
         E::NoOpenSession => {
-            eprintln!("[elf] no ongoing session — start one with `elf session new \"<title>\" --goal '<goal>'`");
+            eprintln!("[elf] no ongoing session; start one with `elf session new \"<title>\" --goal '<goal>'`");
             std::process::exit(1);
         }
         E::MultipleOpen(ids) => {
-            eprintln!("[elf] multiple ongoing sessions ({}) — specify one: {usage}", ids.join(", "));
+            eprintln!("[elf] multiple ongoing sessions ({}); specify one: {usage}", ids.join(", "));
             std::process::exit(1);
         }
         E::NotFound(id) => {
@@ -1131,12 +1131,12 @@ fn session_exit(e: session::SessionError, usage: &str) -> ! {
             std::process::exit(3);
         }
         E::BadHeader(m) => {
-            eprintln!("[elf] refuse: {m} — the header is written only by elf commands; run `elf check logs`");
+            eprintln!("[elf] refuse: {m}; the header is written only by elf commands; run `elf check logs`");
             std::process::exit(3);
         }
         E::Legacy(m) => {
             eprintln!(
-                "[elf] refuse: this project still has the earlier log layout ({}) — run `elf update` to migrate first (LogConvention §7)",
+                "[elf] refuse: this project still has the earlier log layout ({}); run `elf update` to migrate first (LogConvention §7)",
                 m.join(", ")
             );
             std::process::exit(3);
@@ -1148,7 +1148,7 @@ fn session_exit(e: session::SessionError, usage: &str) -> ! {
     }
 }
 
-// session 명령 공용 — `2_Log/` 보유 디렉토리 탐지(`.elf/` 불요; framework _dev도 대상).
+// session 명령 공용: `2_Log/` 보유 디렉토리 탐지(`.elf/` 불요; framework _dev도 대상).
 fn log_root_or_exit() -> std::path::PathBuf {
     let cwd = std::env::current_dir().expect("cwd");
     match session::find_log_root(&cwd) {
@@ -1160,7 +1160,7 @@ fn log_root_or_exit() -> std::path::PathBuf {
     }
 }
 
-/// 쓰기 명령 관문 — 프로젝트 manifest가 이 CLI보다 높으면 거부(exit 3, P022 §8). 프로젝트 밖(`_dev` 등)은 통과.
+/// 쓰기 명령 관문: 프로젝트 manifest가 이 CLI보다 높으면 거부(exit 3, P022 §8). 프로젝트 밖(`_dev` 등)은 통과.
 fn gate_write_or_exit() {
     let cwd = std::env::current_dir().expect("cwd");
     if let Err(m) = version::gate_write(&cwd) {
@@ -1169,14 +1169,14 @@ fn gate_write_or_exit() {
     }
 }
 
-/// `elf self list|install|uninstall|prune` — 버전 보관소(v3.0 S044 t58).
+/// `elf self list|install|uninstall|prune`: 버전 보관소(v3.0 S044 t58).
 fn do_store(cmd: SelfCmd) {
     let res: Result<Vec<String>, String> = match cmd {
         SelfCmd::Update => unreachable!("handled by do_self_update"),
         SelfCmd::List { available } => store::list_lines(available),
         SelfCmd::Install { version } => store::install_spec(&version).map(|i| {
             let mut out = vec![format!("{} {} → {}", if i.fresh { "installed" } else { "already in the version store:" }, i.version, store::shown(&i.exe))];
-            // 정리(v3.9 S059): self update, self install 때만 — 줄마다 최신 patch, 다른 줄은 기본 줄과 최근 30일 사용
+            // 정리(v3.9 S059): self update, self install 때만: 줄마다 최신 patch, 다른 줄은 기본 줄과 최근 30일 사용
             if let Some(me) = pin::parse(embed::version()) {
                 let (removed, skipped) = launcher::cleanup(&launcher::current_or(&me), Some(&i.version));
                 out.extend(removed);
@@ -1190,7 +1190,7 @@ fn do_store(cmd: SelfCmd) {
         },
         SelfCmd::Prune => store::prune().map(|r| {
             if r.is_empty() {
-                vec!["nothing to prune — one version per line".into()]
+                vec!["nothing to prune; one version per line".into()]
             } else {
                 r.iter().map(|v| format!("removed {v} (a newer patch of line {} is kept)", v.line())).collect()
             }
@@ -1232,14 +1232,14 @@ fn scope_of(s: CheckScope) -> check::Scope {
     }
 }
 
-/// `elf check` — 네 범위 요약: 범위별 요약 1줄 + 문제와 경고 줄, 마지막에 합계. 반환 = 종료 코드.
+/// `elf check`: 네 범위 요약: 범위별 요약 1줄 + 문제와 경고 줄, 마지막에 합계. 반환 = 종료 코드.
 fn print_check_all(cwd: &std::path::Path, env: &doctor::DoctorEnv) -> i32 {
     let (mut issues, mut warnings) = (0, 0);
     // 버전이 맞지 않으면 다른 범위 결과가 틀릴 수 있어 version을 먼저(S044 t41)
     for scope in [check::Scope::Version, check::Scope::Setup, check::Scope::Files, check::Scope::Logs] {
         let r = check::run_scope(cwd, env, scope);
         if let Some(why) = &r.skipped {
-            println!("[elf] check {}: skipped — {why}", scope.name());
+            println!("[elf] check {}: skipped: {why}", scope.name());
             continue;
         }
         println!("[elf] check {}: {} issue(s), {} warning(s)", scope.name(), r.issues(), r.warnings());
@@ -1253,7 +1253,7 @@ fn print_check_all(cwd: &std::path::Path, env: &doctor::DoctorEnv) -> i32 {
     if issues > 0 { 4 } else { 0 }
 }
 
-/// `elf check <scope>` — 그 범위의 전체 상세. 적용 불가 범위 = 오류(종료 1).
+/// `elf check <scope>`: 그 범위의 전체 상세. 적용 불가 범위 = 오류(종료 1).
 fn print_check_scope(cwd: &std::path::Path, env: &doctor::DoctorEnv, scope: check::Scope) -> i32 {
     let r = check::run_scope(cwd, env, scope);
     if let Some(why) = &r.skipped {

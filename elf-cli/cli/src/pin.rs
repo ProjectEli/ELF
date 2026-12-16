@@ -1,4 +1,4 @@
-//! 저장소별 버전 고정(v3.0, S044 t51 R1, R4, R6, R7) — 고정값(pin) 읽기와 해석, 구조 세대.
+//! 저장소별 버전 고정(v3.0, S044 t51 R1, R4, R6, R7): 고정값(pin) 읽기와 해석, 구조 세대.
 //!
 //! - 고정값 = 프로젝트 manifest `.elf/manifest.json`의 `elf_version`(init과 update만 씀, R1). 실행 버전 = 고정값의
 //!   MAJOR.MINOR 줄(line)의 최신 patch.
@@ -46,7 +46,7 @@ pub fn line_of(major: u32, minor: u32) -> Line {
     if (major, minor) == (2, 28) { Line { major: 3, minor: 0 } } else { Line { major, minor } }
 }
 
-/// 1세대 마지막 줄 — 고정값 없는 이전 형식의 추론 값(R6).
+/// 1세대 마지막 줄: 고정값 없는 이전 형식의 추론 값(R6).
 pub fn earlier_line() -> Line {
     line_of(2, 27)
 }
@@ -58,7 +58,7 @@ pub struct Generation {
     pub layout: &'static str,
 }
 
-/// 구조 세대 표(R4) — 세대가 바뀌는 MAJOR의 `elf update`가 직전 세대에서 이관. 여러 세대를 건너뛸 때는 세대마다
+/// 구조 세대 표(R4): 세대가 바뀌는 MAJOR의 `elf update`가 직전 세대에서 이관. 여러 세대를 건너뛸 때는 세대마다
 /// 그 세대 첫 줄의 최신 patch로 차례로 `elf update`.
 pub const GENERATIONS: [Generation; 2] = [
     Generation { number: 1, first: Line { major: 2, minor: 0 }, layout: "0~6 layout, quote-block log headers, closed logs in 2_Log/Archive/" },
@@ -134,7 +134,7 @@ pub fn parse(v: &str) -> Option<Ver> {
 pub enum Source {
     /// manifest `elf_version` 원문
     Manifest(String),
-    /// 이전 형식에서 추론(R6) — 이유
+    /// 이전 형식에서 추론(R6): 이유
     Inferred(&'static str),
 }
 
@@ -150,7 +150,7 @@ fn schema_number(s: &str) -> Option<u32> {
     s.strip_prefix("elf-manifest/")?.parse().ok()
 }
 
-/// 이 CLI보다 높은 manifest schema면 그 이름(R7 — 위임 규약이 바뀐 버전이 쓴 manifest).
+/// 이 CLI보다 높은 manifest schema면 그 이름(R7: 위임 규약이 바뀐 버전이 쓴 manifest).
 pub fn newer_schema(manifest_text: &str) -> Option<String> {
     let v: serde_json::Value = serde_json::from_str(manifest_text).ok()?;
     let s = v.get("schema")?.as_str()?;
@@ -159,13 +159,13 @@ pub fn newer_schema(manifest_text: &str) -> Option<String> {
 }
 
 /// 폴더(프로젝트 루트 또는 `.elf/` 없이 로그만 있는 폴더)의 고정값.
-/// Ok(None) = 고정값 없음(ELF 폴더 아님, 또는 `.elf/` 없는 새 구조 로그 폴더 — 실행 중인 CLI로 동작).
+/// Ok(None) = 고정값 없음(ELF 폴더 아님, 또는 `.elf/` 없는 새 구조 로그 폴더: 실행 중인 CLI로 동작).
 /// Err = manifest를 읽을 수 없거나 버전 표기를 해석할 수 없음, 또는 더 높은 schema.
 pub fn read(root: &Path) -> Result<Option<Pin>, String> {
     match fs::read_to_string(root.join(".elf").join("manifest.json")) {
         Ok(text) => {
             if let Some(s) = newer_schema(&text) {
-                return Err(format!("manifest schema {s} is newer than this CLI — run `elf self update`"));
+                return Err(format!("manifest schema {s} is newer than this CLI; run `elf self update`"));
             }
             let m = crate::manifest::parse(&text)?;
             if m.schema == crate::manifest::SCHEMA_V1 {
@@ -191,10 +191,10 @@ pub fn describe(p: &Pin) -> String {
     match &p.source {
         Source::Manifest(raw) => {
             let note = if parse(raw).is_some_and(|v| (v.major, v.minor) == (2, 28)) { "; 2.28.x is the 3.0 line" } else { "" };
-            format!("pin: {raw} → line {} (structure generation {g}{note}) — changed only by `elf update`", p.line)
+            format!("pin: {raw} → line {} (structure generation {g}{note}); changed only by `elf update`", p.line)
         }
         Source::Inferred(why) => format!(
-            "pin: none recorded ({why}) → line {} inferred (structure generation {g}) — `elf update` migrates to generation {}",
+            "pin: none recorded ({why}) → line {} inferred (structure generation {g}): `elf update` migrates to generation {}",
             p.line,
             GENERATIONS[GENERATIONS.len() - 1].number
         ),
@@ -253,7 +253,7 @@ mod tests {
         assert!(describe(&p).contains("line 3.0 (structure generation 2; 2.28.x is the 3.0 line)"), "{}", describe(&p));
         let p = read(folder(Some(r#"{ "schema": "elf-manifest/1", "files": [] }"#), &[]).path()).unwrap().unwrap();
         assert_eq!(p.line, earlier_line());
-        assert!(describe(&p).contains("line 2.27 inferred (structure generation 1) — `elf update` migrates to generation 2"), "{}", describe(&p));
+        assert!(describe(&p).contains("line 2.27 inferred (structure generation 1): `elf update` migrates to generation 2"), "{}", describe(&p));
         // .elf/ 없는 폴더: 2.27 형식 로그 = 추론, 새 구조 로그 = 고정값 없음
         let old = folder(None, &[("2_Log/S001_log.md", "# S001: a\n\n> **Status**: ★ 활성\n")]);
         assert_eq!(read(old.path()).unwrap().unwrap().source, Source::Inferred("earlier log layout, no .elf/"));

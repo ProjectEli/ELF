@@ -1,4 +1,4 @@
-# dist (cargo-dist) 워크스페이스 선언 — Cargo 프로젝트가 repo 루트가 아니라 elf-cli/cli/ 에 있음.
+# dist (cargo-dist) 워크스페이스 선언: Cargo 프로젝트가 repo 루트가 아니라 elf-cli/cli/ 에 있음.
 # [dist] 섹션은 `dist init`이 채움. main 동기화 대상 (P011 t06 repo 모델).
 [workspace]
 members = ["cargo:elf-cli/cli"]
@@ -12,17 +12,17 @@ ci = "github"
 # The installers to generate for each app
 installers = ["shell", "powershell"]
 # Target platforms to build apps for (Rust target-triple syntax)
-# linux는 musl 정적만 (P011 §0 — glibc 의존 제거)
-# win-arm64 제외 (2026-06-12, v2.4 CI 빌드 실패): Windows-on-ARM은 x64 에뮬레이션으로 커버 — 수요 발생 시 재도전
+# linux는 musl 정적만 (P011 §0: glibc 의존 제거)
+# win-arm64 제외 (2026-06-12, v2.4 CI 빌드 실패): Windows-on-ARM은 x64 에뮬레이션으로 커버: 수요 발생 시 재도전
 targets = ["aarch64-apple-darwin", "aarch64-unknown-linux-musl", "x86_64-apple-darwin", "x86_64-unknown-linux-musl", "x86_64-pc-windows-msvc"]
-# Path that installers should place binaries in (claude식 자체 디렉토리 — P011 §0.1)
+# Path that installers should place binaries in (claude식 자체 디렉토리: P011 §0.1)
 install-path = "~/.elf/bin"
 # Where to host releases
 hosting = "github"
 # Whether to install an updater program
 install-updater = false
 
-# aarch64-apple-darwin 빌드 runner — dist 0.32.0 기본값 macos-14는 GitHub가 2026-11-02 폐기
+# aarch64-apple-darwin 빌드 runner: dist 0.32.0 기본값 macos-14는 GitHub가 2026-11-02 폐기
 # (폐기 전 계획 중단 시간대에 v2.27.2 Release 빌드가 취소됨, S043 t03)
 [dist.github-custom-runners]
 aarch64-apple-darwin = "macos-15"

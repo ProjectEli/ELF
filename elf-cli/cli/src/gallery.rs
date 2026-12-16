@@ -1,4 +1,4 @@
-//! `elf gallery` — `6_Exp/64_Viz/` 스캔 → 세션별 그룹 → `_gallery.md` 생성 (P012 t03).
+//! `elf gallery`: `6_Exp/64_Viz/` 스캔 → 세션별 그룹 → `_gallery.md` 생성 (P012 t03).
 //!
 //! 구 셸/PS 스크립트(`scripts/elf_gallery.{sh,ps1}`, 본 이관으로 제거)를 대체. 렌더는 순수(타임스탬프 주입)로 분리해
 //! FS 없이 출력 포맷을 전수 검증. 64_Viz 부재 시 안내 후 정상 종료(exit 0).

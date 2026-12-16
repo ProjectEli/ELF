@@ -1,10 +1,10 @@
-//! 배포 파일 크기 상한(S052 t01) — 상한 = Claude Code 기본 한도(올리지 않음). 넘으면 실패해 발행 관문
+//! 배포 파일 크기 상한(S052 t01): 상한 = Claude Code 기본 한도(올리지 않음). 넘으면 실패해 발행 관문
 //! (`release.sh`의 cargo test)에서 걸림. 한도 아래에서 커지는 것은 잡지 않으므로 실측 표를 출력함
-//! (`cargo test --test size_budget -- --nocapture`) — 발행 때 줄이기 검토의 기준표.
+//! (`cargo test --test size_budget -- --nocapture`): 발행 때 줄이기 검토의 기준표.
 //!
 //! 한도(Claude Code 공식 문서, 2026-11-10 확인):
-//! - 매 세션 적재 파일(AGENTS.md — Claude Code가 직접 읽음): 파일마다 200줄(memory 문서 "target under 200 lines").
-//! - autoread digest: 10,000자(hooks 문서 Output limits — 넘으면 앞 2,000자만 전달, `autoread::DIGEST_CAP`).
+//! - 매 세션 적재 파일(AGENTS.md: Claude Code가 직접 읽음): 파일마다 200줄(memory 문서 "target under 200 lines").
+//! - autoread digest: 10,000자(hooks 문서 Output limits: 넘으면 앞 2,000자만 전달, `autoread::DIGEST_CAP`).
 //! - 필요할 때 읽는 관리 규칙 문서: 파일마다 40,000자(memory 문서, 필요할 때 적재하는 파일의 파일당 한도, 200K context).
 
 use elf_cli::autoread;
@@ -70,7 +70,7 @@ fn session_loaded_files_stay_within_claude_line_limit() {
             let f = "AGENTS.md";
             let t = fs::read_to_string(root.join(f)).unwrap();
             rows.push((name.clone(), f.into(), t.lines().count(), SESSION_LINES, "lines"));
-            // 참고(한도 아님): 글자 수 — 한 줄이 긴 파일은 줄 수 한도가 느슨하므로 실질 관리는 이 값으로
+            // 참고(한도 아님): 글자 수: 한 줄이 긴 파일은 줄 수 한도가 느슨하므로 실질 관리는 이 값으로
             println!("{name:<12} {f:<44} {:>8} chars", t.chars().count());
         }
     }

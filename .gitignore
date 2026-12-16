@@ -7,7 +7,7 @@ CLAUDE.md
 !elf-cli/templates/root/CLAUDE.md
 .claudeignore
 
-# === Rust/dist build output (elf-cli — repo 루트는 dist 워크스페이스) ===
+# === Rust/dist build output (elf-cli: repo 루트는 dist 워크스페이스) ===
 /target/
 
 # === MATLAB Autosave files (자동 저장 파일) ===
@@ -44,7 +44,7 @@ sfprj/
 *.hwp.bak
 *.hwpx.bak
 
-# === Raw Data (원본 센서 데이터 — 절대 Git 추적 제외) ===
+# === Raw Data (원본 센서 데이터: 절대 Git 추적 제외) ===
 6_Exp/62_Empirical/Raw/
 
 # === (선택) 용량이 큰 데이터 파일 제외 ===

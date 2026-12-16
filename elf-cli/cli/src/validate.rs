@@ -1,4 +1,4 @@
-//! `elf check logs` — 로그 점검(구 이름 `elf validate` — 숨김 별칭, P012 t04). **읽기전용** — FS 무변경.
+//! `elf check logs`: 로그 점검(구 이름 `elf validate`: 숨김 별칭, P012 t04). **읽기전용**: FS 무변경.
 //!
 //! 구조 개편(P022): `2_Log/S/`, `2_Log/G/`의 YAML 헤더, status별 값, 번호, 링크, figure embed, trial 구조,
 //! 생성 파일(Registry.md)과 헤더의 일치, 이전 형식 흔적. 손 편집과 구버전 기록의 감사가 주 용도
@@ -24,7 +24,7 @@ pub struct ValidateReport {
 }
 
 impl ValidateReport {
-    /// `--check`가 게이트하는 카운트 (warning 제외 — status와 동일 클래스)
+    /// `--check`가 게이트하는 카운트 (warning 제외: status와 동일 클래스)
     pub fn findings(&self) -> usize {
         self.issues
     }
@@ -119,7 +119,7 @@ fn normalize_link_target(raw: &str) -> Option<String> {
 }
 
 /// 마크다운 **이미지 임베드** `![alt](target)`의 target 목록(순수).
-/// 표/산문 속 경로 *언급*(앞에 `![` 없음)은 제외 — "표에 경로만 기재 ≠ 임베딩"(G1/G4) 판별의 핵심.
+/// 표/산문 속 경로 *언급*(앞에 `![` 없음)은 제외: "표에 경로만 기재 ≠ 임베딩"(G1/G4) 판별의 핵심.
 pub fn extract_image_targets(content: &str) -> Vec<String> {
     let mut out = Vec::new();
     let b = content.as_bytes();
@@ -147,7 +147,7 @@ pub fn extract_image_targets(content: &str) -> Vec<String> {
     out
 }
 
-/// 이미지 확장자 여부(case-insensitive) — gallery와 동일 집합(png/jpg/svg).
+/// 이미지 확장자 여부(case-insensitive): gallery와 동일 집합(png/jpg/svg).
 pub(crate) fn is_image(name: &str) -> bool {
     let l = name.to_ascii_lowercase();
     l.ends_with(".png") || l.ends_with(".jpg") || l.ends_with(".svg")
@@ -175,12 +175,12 @@ pub fn noembed_filenames(content: &str) -> BTreeSet<String> {
     set
 }
 
-// ── trial 구조 검사 (안정 코어 — S021 t05/t07) ─────────────────
+// ── trial 구조 검사 (안정 코어: S021 t05/t07) ─────────────────
 //
 // 검사 대상 = LogConvention §2의 **기계 판정 가능, 개정 빈도 낮은 코어**만:
 // ① 비정본 `###` 헤딩 ② 코어 절 순서 ③ 해석 첫 줄 규칙 ④ Phase 절 존재(관찰 있는데 가설/예상 없음).
 // 문체, 내용 수준 규칙은 검사하지 않음(기계 판정 불가, 정본↔검사기 동기 부채 방지).
-// 활성 로그 전용 — Archive 제외(소급 정책 §2: 신규 작성분부터 적용).
+// 활성 로그 전용: Archive 제외(소급 정책 §2: 신규 작성분부터 적용).
 
 /// 코어 절의 정본 순서 (배경=0 … 생성 파일=8). `시행착오`는 위치 자유(순서 검사 제외).
 pub(crate) const TRIAL_SECTIONS: [&str; 9] =
@@ -210,7 +210,7 @@ pub fn trial_structure_findings(content: &str, lang: LogLang) -> Vec<String> {
     let nm = |k: &str| sections::name(k, lang).to_string();
 
     let flush = |trial: &str, keys: &[String], out: &mut Vec<String>| {
-        // ② 코어 절 순서 (등장한 것들끼리 단조 증가 — 시행착오 등 비코어는 제외)
+        // ② 코어 절 순서 (등장한 것들끼리 단조 증가: 시행착오 등 비코어는 제외)
         let mut last: Option<usize> = None;
         for k in keys {
             let Some(idx) = TRIAL_SECTIONS.iter().position(|s| s == k) else { continue };
@@ -218,7 +218,7 @@ pub fn trial_structure_findings(content: &str, lang: LogLang) -> Vec<String> {
                 && idx < prev
             {
                 out.push(format!(
-                    "{trial}: '### {}' out of canonical order (after '### {}') — spec: LogConvention §2",
+                    "{trial}: '### {}' out of canonical order (after '### {}'); spec: LogConvention §2",
                     nm(k),
                     nm(TRIAL_SECTIONS[prev])
                 ));
@@ -229,7 +229,7 @@ pub fn trial_structure_findings(content: &str, lang: LogLang) -> Vec<String> {
         let has = |k: &str| keys.iter().any(|x| x == k);
         if has("관찰") && (!has("가설") || !has("예상")) {
             out.push(format!(
-                "{trial}: has '### {}' but missing '### {}'/'### {}' — Phase 1 sections are written before execution (LogConvention §5.1)",
+                "{trial}: has '### {}' but missing '### {}'/'### {}'; Phase 1 sections are written before execution (LogConvention §5.1)",
                 nm("관찰"),
                 nm("가설"),
                 nm("예상")
@@ -240,7 +240,7 @@ pub fn trial_structure_findings(content: &str, lang: LogLang) -> Vec<String> {
     for line in content.lines() {
         let l = line.trim_end_matches('\r');
         if let Some(rest) = l.strip_prefix("## ") {
-            // 새 trial 헤더 또는 타 섹션 — 진행 중 trial 마감
+            // 새 trial 헤더 또는 타 섹션: 진행 중 trial 마감
             if let Some((trial, keys)) = current.take() {
                 flush(&trial, &keys, &mut out);
             }
@@ -260,7 +260,7 @@ pub fn trial_structure_findings(content: &str, lang: LogLang) -> Vec<String> {
             if !TRIAL_SECTIONS.contains(&key) && key != "시행착오" {
                 let all: Vec<&str> = sections::SECTIONS.iter().map(|(ko, _)| *ko).collect();
                 out.push(format!(
-                    "{trial}: non-canonical heading '### {key}' — canonical: {} (LogConvention §2)",
+                    "{trial}: non-canonical heading '### {key}'; canonical: {} (LogConvention §2)",
                     sections::names(&all, lang)
                 ));
             }
@@ -288,7 +288,7 @@ pub fn trial_structure_findings(content: &str, lang: LogLang) -> Vec<String> {
     out
 }
 
-/// 내장 정본 trialTemplate(빌드 시 embed — 테스트가 존재 보증). 영어(`en`) 프로젝트 = `trialTemplate.en.md`,
+/// 내장 정본 trialTemplate(빌드 시 embed: 테스트가 존재 보증). 영어(`en`) 프로젝트 = `trialTemplate.en.md`,
 /// 그 밖 = `trialTemplate.md`(P017).
 pub(crate) fn trial_template(lang: LogLang) -> &'static str {
     let path = match lang {
@@ -298,12 +298,12 @@ pub(crate) fn trial_template(lang: LogLang) -> &'static str {
     crate::embed::TEMPLATES.get_file(path).and_then(|f| f.contents_utf8()).unwrap_or("")
 }
 
-/// Phase 1 절 — 실행 전에 채워야 하는 절(Phase 2 절은 Phase 2 대기 trial에 템플릿 문구가 정상적으로 남음).
+/// Phase 1 절: 실행 전에 채워야 하는 절(Phase 2 절은 Phase 2 대기 trial에 템플릿 문구가 정상적으로 남음).
 pub(crate) const PHASE1_SECTIONS: [&str; 4] = ["목표", "조건", "가설", "예상"];
-/// 두 언어 틀(빈 틀 판정은 언어와 무관 — 언어를 바꾼 프로젝트의 옛 틀 문구도 찾음).
+/// 두 언어 틀(빈 틀 판정은 언어와 무관: 언어를 바꾼 프로젝트의 옛 틀 문구도 찾음).
 const LANGS: [LogLang; 2] = [LogLang::Ko, LogLang::En];
 
-/// 절 키 → 그 절의 비어 있지 않은 줄들(trim). 줄 단위 상태 기계 — `## `에서 trial 경계.
+/// 절 키 → 그 절의 비어 있지 않은 줄들(trim). 줄 단위 상태 기계: `## `에서 trial 경계.
 fn section_lines(body: &[&str]) -> Vec<(String, Vec<String>)> {
     let mut out: Vec<(String, Vec<String>)> = Vec::new();
     for line in body {
@@ -319,7 +319,7 @@ fn section_lines(body: &[&str]) -> Vec<(String, Vec<String>)> {
     out
 }
 
-/// 빈 틀 발견 사항(순수) — 활성 로그의 trial 중 (1) 제목이 틀 placeholder(`[작업 제목]`, `[task title]`) (2) Phase 1
+/// 빈 틀 발견 사항(순수): 활성 로그의 trial 중 (1) 제목이 틀 placeholder(`[작업 제목]`, `[task title]`) (2) Phase 1
 /// 절의 내용이 정본 trialTemplate(한영 어느 쪽이든)의 같은 절 문구로만 이루어진 경우. 판정 = 템플릿 줄과 정확히
 /// 일치(결정적). 템플릿 문구가 일부 남아도 사용자가 쓴 줄이 있으면 채운 것으로 봄(안내 줄 잔존은 경고 대상 아님).
 /// 메시지의 절 이름은 `lang` 표기.
@@ -358,7 +358,7 @@ pub fn unfilled_template_findings(content: &str, lang: LogLang) -> Vec<String> {
             let id: String = rest.chars().take_while(|c| *c != ':').collect();
             let title = rest.split_once(':').map(|(_, x)| x.trim()).unwrap_or("");
             if let Some(ph) = LANGS.iter().map(|l| l.title_placeholder()).find(|p| title == *p) {
-                out.push(format!("{id}: title is still the template placeholder '{ph}' — give the trial a title"));
+                out.push(format!("{id}: title is still the template placeholder '{ph}'; give the trial a title"));
             }
             for (key, body) in section_lines(&lines[start..end]) {
                 if !PHASE1_SECTIONS.contains(&key.as_str()) || body.is_empty() {
@@ -366,7 +366,7 @@ pub fn unfilled_template_findings(content: &str, lang: LogLang) -> Vec<String> {
                 }
                 if only_template(&key, &body) {
                     out.push(format!(
-                        "{id}: '### {}' still holds only the template text — fill it in before execution (LogConvention §5.1)",
+                        "{id}: '### {}' still holds only the template text; fill it in before execution (LogConvention §5.1)",
                         sections::name(&key, lang)
                     ));
                 }
@@ -394,7 +394,7 @@ enum TableVerdict {
 }
 
 /// 검사 대상인 표 경로: `/`(또는 `\`)가 있고 자리표시(`{ } * < > …`), 공백, URL이 없는 것. 범위 줄임(이름 중간
-/// `~` — `p1~p5`, `slide01~07`)과 끝 `/` 하나뿐인 맨 이름 폴더(`supp_t11/`)는 맨 이름과 같게 보지 않음(v3.7).
+/// `~`: `p1~p5`, `slide01~07`)과 끝 `/` 하나뿐인 맨 이름 폴더(`supp_t11/`)는 맨 이름과 같게 보지 않음(v3.7).
 fn is_table_path(p: &str) -> bool {
     if !p.contains(['/', '\\']) || p.contains(['{', '}', '*', '<', '>', '…', ' ']) || p.contains("://") {
         return false;
@@ -451,7 +451,7 @@ fn files_table_refs(content: &str) -> Vec<TableRef> {
     out
 }
 
-/// 표 경로 판정: 프로젝트 밖(환경 변수, 홈, 경계 밖 절대 경로, 어느 기준으로도 경계를 벗어남 — 경계 =
+/// 표 경로 판정: 프로젝트 밖(환경 변수, 홈, 경계 밖 절대 경로, 어느 기준으로도 경계를 벗어남: 경계 =
 /// `links::boundary`, git 저장소 루트 또는 프로젝트 루트) → 있음(루트나 로그 폴더 기준) → 로그 폴더 기준
 /// 경로(`../`로 시작)의 폴더 한 단계 차이 → 없음.
 fn judge_table(r: &TableRef, root: &Path, bound: &Path, log_dir: &Path) -> TableVerdict {
@@ -479,15 +479,15 @@ pub fn files_table_findings(content: &str, root: &Path, log_dir: &Path, lang: Lo
         .filter_map(|r| match judge_table(&r, root, &bound, log_dir) {
             TableVerdict::Ok => None,
             TableVerdict::Outside => Some(format!(
-                "{}: '### {files}' lists `{}`, which is outside the project — copy it into the project, or cite the copy that is kept",
+                "{}: '### {files}' lists `{}`, which is outside the project; copy it into the project, or cite the copy that is kept",
                 r.trial, r.raw
             )),
             TableVerdict::Missing => Some(format!(
-                "{}: '### {files}' lists `{}`, which does not exist (relative to the project root or the log folder) — fix the path or the row",
+                "{}: '### {files}' lists `{}`, which does not exist (relative to the project root or the log folder); fix the path or the row",
                 r.trial, r.raw
             )),
             TableVerdict::Fixable(n) => Some(format!(
-                "{}: '### {files}' lists `{}`, which does not exist; `{n}` does (one folder level) — `elf check logs` fixes it",
+                "{}: '### {files}' lists `{}`, which does not exist; `{n}` does (one folder level): `elf check logs` fixes it",
                 r.trial, r.raw
             )),
         })
@@ -506,20 +506,20 @@ fn files_table_fixes(content: &str, root: &Path, log_dir: &Path) -> Vec<links::F
         .collect()
 }
 
-/// 로그 내용(또는 trial 하나)의 링크 발견 사항 — 읽기 전용(Phase 2 경고용). 프로젝트 밖, 폴더 한 단계 차이, 깨짐.
+/// 로그 내용(또는 trial 하나)의 링크 발견 사항: 읽기 전용(Phase 2 경고용). 프로젝트 밖, 폴더 한 단계 차이, 깨짐.
 pub fn link_findings(content: &str, root: &Path, dir: &Path) -> Vec<String> {
     let s = links::scan(content, dir, &links::boundary(root), true);
     let mut out = Vec::new();
     if !s.outside.is_empty() {
         out.push(format!(
-            "{} link(s) point outside the project: {} — copy the files into the project, or cite the copy that is kept",
+            "{} link(s) point outside the project: {}; copy the files into the project, or cite the copy that is kept",
             s.outside.len(),
             links::sample(&s.outside)
         ));
     }
     if let Some(f) = s.fixes.first() {
         out.push(format!(
-            "{} link(s) are one folder level off (e.g. `{}` → `{}`) — `elf check logs` fixes them",
+            "{} link(s) are one folder level off (e.g. `{}` → `{}`): `elf check logs` fixes them",
             s.fixes.len(),
             f.old,
             f.new
@@ -549,7 +549,7 @@ fn scan_viz_images(viz: &Path) -> Vec<String> {
     v
 }
 
-/// 고친 파일 한 줄(`fixed:` — check 요약에도 표시).
+/// 고친 파일 한 줄(`fixed:`: check 요약에도 표시).
 fn fixed_line(name: &str, fixes: &[links::Fix]) -> String {
     let f = &fixes[0];
     format!("fixed: {name}: {} link(s) one folder level (e.g. `{}` → `{}`)", fixes.len(), f.old, f.new)
@@ -561,7 +561,7 @@ pub fn run_validate(root: &Path) -> Result<ValidateReport, ValidateError> {
     run_validate_opts(root, false)
 }
 
-/// `fix` = 폴더 한 단계 차이로 깨진 링크와 생성 파일 표 경로를 고쳐 씀(v3.7 S056 — 직접 실행한 `elf check`,
+/// `fix` = 폴더 한 단계 차이로 깨진 링크와 생성 파일 표 경로를 고쳐 씀(v3.7 S056: 직접 실행한 `elf check`,
 /// `elf check logs`만, `.elf/config.json` `fix_links`가 false가 아닐 때). false면 고칠 수 있다고 알리기만 함.
 pub fn run_validate_opts(root: &Path, fix: bool) -> Result<ValidateReport, ValidateError> {
     let mut report = ValidateReport::default();
@@ -573,12 +573,12 @@ pub fn run_validate_opts(root: &Path, fix: bool) -> Result<ValidateReport, Valid
     if !legacy.is_empty() {
         if migrated {
             report.issue(format!(
-                "logs in the earlier layout remain ({}) — run `elf update` to move them (a log made by an older CLI is renumbered)",
+                "logs in the earlier layout remain ({}); run `elf update` to move them (a log made by an older CLI is renumbered)",
                 legacy.join(", ")
             ));
         } else {
             report.issue(format!(
-                "this project uses the earlier log layout ({}) — run `elf update` to migrate (LogConvention §7)",
+                "this project uses the earlier log layout ({}); run `elf update` to migrate (LogConvention §7)",
                 legacy.join(", ")
             ));
             return Ok(report);
@@ -591,7 +591,7 @@ pub fn run_validate_opts(root: &Path, fix: bool) -> Result<ValidateReport, Valid
         let logs = logs::scan(root, s);
         for name in logs::malformed_names(root, s) {
             report.issue(format!(
-                "malformed session log name: {}/{name} — session ids are plain S###/G### (no suffix/variant); give each parallel session its own number",
+                "malformed session log name: {}/{name}; session ids are plain S###/G### (no suffix/variant); give each parallel session its own number",
                 s.dir()
             ));
         }
@@ -615,7 +615,7 @@ pub fn run_validate_opts(root: &Path, fix: bool) -> Result<ValidateReport, Valid
                             report.warn(format!("{fname}: goal is empty while ongoing"));
                         }
                     }
-                    // 완료 로그의 헤더 값(conclusion 빔)은 닫는 때만 검사(`session close` — conclusion 필수,
+                    // 완료 로그의 헤더 값(conclusion 빔)은 닫는 때만 검사(`session close`: conclusion 필수,
                     // Phase 2 없는 trial 경고). 닫힌 뒤에는 고칠 명령이 없는 지난 기록이고, 이관 전 기록인지는 결정론적으로
                     // 가릴 수 없음(v3.2 S048, SOMG 제안 E2)
                     Status::Complete => {}
@@ -650,14 +650,14 @@ pub fn run_validate_opts(root: &Path, fix: bool) -> Result<ValidateReport, Valid
             } else {
                 for f in ls.fixes.iter().filter(|f| is_md(&f.old)) {
                     report.issue(format!(
-                        "{fname}: broken cross-ref → {} (`{}` exists one folder level off — `elf check logs` fixes it)",
+                        "{fname}: broken cross-ref → {} (`{}` exists one folder level off: `elf check logs` fixes it)",
                         f.old, f.new
                     ));
                 }
                 let other: Vec<&links::Fix> = ls.fixes.iter().filter(|f| !is_md(&f.old)).collect();
                 if let Some(f) = other.first() {
                     report.warn(format!(
-                        "{fname}: {} broken link(s) are one folder level off (e.g. `{}` → `{}`) — `elf check logs` fixes them",
+                        "{fname}: {} broken link(s) are one folder level off (e.g. `{}` → `{}`): `elf check logs` fixes them",
                         other.len(),
                         f.old,
                         f.new
@@ -673,7 +673,7 @@ pub fn run_validate_opts(root: &Path, fix: bool) -> Result<ValidateReport, Valid
             }
             if !ls.outside.is_empty() {
                 report.warn(format!(
-                    "{fname}: {} link(s) point outside the project → {} — copy the files into the project, or cite the copy that is kept",
+                    "{fname}: {} link(s) point outside the project → {}; copy the files into the project, or cite the copy that is kept",
                     ls.outside.len(),
                     links::sample(&ls.outside)
                 ));
@@ -707,15 +707,15 @@ pub fn run_validate_opts(root: &Path, fix: bool) -> Result<ValidateReport, Valid
             }
         }
         if ongoing.len() > 1 {
-            // 병렬 세션 허용(v3.2 S048, SOMG 제안 E1) — 개수는 운영 정보일 뿐 결함이 아님
+            // 병렬 세션 허용(v3.2 S048, SOMG 제안 E1): 개수는 운영 정보일 뿐 결함이 아님
             report.lines.push(format!("info: {} ongoing sessions ({})", ongoing.len(), ongoing.join(", ")));
         }
         if let Some(expected) = logs::expected_registry(root, s) {
             let rel = logs::registry_rel(s);
             match fs::read_to_string(root.join(&rel)) {
-                Err(_) => report.warn(format!("{rel} is missing — any elf command that changes a log regenerates it")),
+                Err(_) => report.warn(format!("{rel} is missing; any elf command that changes a log regenerates it")),
                 Ok(actual) if actual != expected => report.warn(format!(
-                    "{rel} differs from the log headers (edited by hand?) — it is generated; any elf command that changes a log regenerates it"
+                    "{rel} differs from the log headers (edited by hand?); it is generated; any elf command that changes a log regenerates it"
                 )),
                 Ok(_) => {}
             }
@@ -743,7 +743,7 @@ pub fn run_validate_opts(root: &Path, fix: bool) -> Result<ValidateReport, Valid
                 fixed.1 += 1;
             } else {
                 report.warn(format!(
-                    "{rel}: {} broken link(s) are one folder level off (e.g. `{}` → `{}`) — `elf check logs` fixes them",
+                    "{rel}: {} broken link(s) are one folder level off (e.g. `{}` → `{}`): `elf check logs` fixes them",
                     ls.fixes.len(),
                     f.old,
                     f.new
@@ -756,7 +756,7 @@ pub fn run_validate_opts(root: &Path, fix: bool) -> Result<ValidateReport, Valid
     }
     if fixed.0 > 0 {
         report.lines.push(format!(
-            "fixed: {} link(s) in {} file(s) were one folder level off (moved documents) — to only report them, set \"{}\": false in .elf/config.json",
+            "fixed: {} link(s) in {} file(s) were one folder level off (moved documents); to only report them, set \"{}\": false in .elf/config.json",
             fixed.0,
             fixed.1,
             links::CONFIG_KEY
@@ -764,7 +764,7 @@ pub fn run_validate_opts(root: &Path, fix: bool) -> Result<ValidateReport, Valid
     }
     if structure_hit {
         report.lines.push(
-            "hint: write trials with `elf trial new --from` and `elf trial write` (checked before writing) — spec: LogConvention.md §2, §5.1".into(),
+            "hint: write trials with `elf trial new --from` and `elf trial write` (checked before writing); spec: LogConvention.md §2, §5.1".into(),
         );
     }
     if report.lines.is_empty() {
@@ -814,7 +814,7 @@ mod tests {
 
     #[test]
     fn image_targets_only_from_image_syntax() {
-        // 표/산문 속 경로 언급(`![` 없음)은 제외, 이미지 임베드만 추출 — G1/G4 판별 핵심.
+        // 표/산문 속 경로 언급(`![` 없음)은 제외, 이미지 임베드만 추출: G1/G4 판별 핵심.
         let md = "| Figure | `../6_Exp/64_Viz/S156/foo.png` |\n\n\
                   ![Fig1: 축 설명](../6_Exp/64_Viz/S156/foo.png)\n[plan](../1_Concept/p.md)";
         let t = extract_image_targets(md);
@@ -843,14 +843,14 @@ mod tests {
 
     #[test]
     fn phase1_only_trial_is_clean() {
-        // 진행 중 trial(멈춤점 상태) — 관찰 이후 절 부재는 정상
+        // 진행 중 trial(멈춤점 상태): 관찰 이후 절 부재는 정상
         let log = "## t02: 진행중\n\n### 목표 (Goal)\n- x\n\n### 조건 (Conditions)\n- c\n\n### 가설 (Hypothesis)\n- h\n\n### 예상 (Prediction)\n- p\n";
         assert!(trial_structure_findings(log, LogLang::Ko).is_empty());
     }
 
     #[test]
     fn header_only_log_has_no_structure_findings() {
-        // v2.22: session new/init 직후(헤더 + 규범 주석만, trial 0) — 구조 검사 findings 없음
+        // v2.22: session new/init 직후(헤더 + 규범 주석만, trial 0): 구조 검사 findings 없음
         let log = "# S001: T\n\n> **Created**: 2026-09-07\\\n> **Modified**: 2026-09-07\\\n> **Status**: ★ 활성\\\n> **목표**: x\\\n> **관련**: -\\\n> **Handoff**: -\n\n---\n\n<!-- 규범 -->\n";
         assert!(trial_structure_findings(log, LogLang::Ko).is_empty());
     }
@@ -885,7 +885,7 @@ mod tests {
 
     #[test]
     fn english_headings_are_the_same_sections() {
-        // P017: 영어 표기(`### Conditions`)와 한국어 표기가 같은 절 — 언어와 무관하게 인정, 섞여도 순서 검사는 키로
+        // P017: 영어 표기(`### Conditions`)와 한국어 표기가 같은 절: 언어와 무관하게 인정, 섞여도 순서 검사는 키로
         let en = "## t01: task\n\n### Background\n- c\n\n### Goal\n- x\n\n### Conditions\n- c\n\n### Hypothesis\n- h\n\n### Prediction\n- p\n\n### Observation\n- o\n\n### Trial-and-Error\n- e\n\n### Interpretation\n- Prediction match: match\n\n### Lessons\n- l\n\n### Files\n- f\n";
         assert!(trial_structure_findings(en, LogLang::En).is_empty());
         assert!(trial_structure_findings(en, LogLang::Ko).is_empty());
@@ -893,7 +893,7 @@ mod tests {
         assert!(trial_structure_findings(mixed, LogLang::En).is_empty());
         let bad = "## t01: a\n\n### Results\n- r\n\n### Hypothesis\n- h\n\n### Goal\n- x\n";
         let f = trial_structure_findings(bad, LogLang::En);
-        assert!(f.iter().any(|m| m.contains("non-canonical heading '### Results' — canonical: Background/Goal/")), "{f:?}");
+        assert!(f.iter().any(|m| m.contains("non-canonical heading '### Results'; canonical: Background/Goal/")), "{f:?}");
         assert!(f.iter().any(|m| m.contains("'### Goal' out of canonical order (after '### Hypothesis')")), "{f:?}");
     }
 

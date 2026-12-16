@@ -16,7 +16,7 @@ fn version_flag_prints_ssot_version() {
         .stdout(predicates::str::contains(VERSION_SSOT.trim()));
 }
 
-/// bare 실행 = help + exit 2 (clap arg_required_else_help — usage 규약)
+/// bare 실행 = help + exit 2 (clap arg_required_else_help: usage 규약)
 #[test]
 fn bare_run_shows_help_with_usage_exit() {
     Command::cargo_bin("elf")
@@ -50,7 +50,7 @@ fn init_e2e_success_then_refuse() {
         .code(3);
 }
 
-/// init 완료 안내(next)는 계보별 실재 파일을 가리킴 — qa는 0_Meta가 없음 (S026 부수 수정)
+/// init 완료 안내(next)는 계보별 실재 파일을 가리킴: qa는 0_Meta가 없음 (S026 부수 수정)
 #[test]
 fn init_next_hint_matches_preset_kind() {
     let tmp = tempfile::tempdir().unwrap();
@@ -90,7 +90,7 @@ fn unknown_flag_is_usage_error() {
         .code(2);
 }
 
-/// help 출력에 내부 dev 표기(trial/세션/플랜 번호, _dev 등) 누출 금지 — v2.4.1 누출 회귀 게이트 (P011 t09)
+/// help 출력에 내부 dev 표기(trial/세션/플랜 번호, _dev 등) 누출 금지: v2.4.1 누출 회귀 게이트 (P011 t09)
 #[test]
 fn help_outputs_contain_no_internal_dev_markers() {
     let marker = regex_lite_match;

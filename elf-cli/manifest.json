@@ -10,7 +10,7 @@
     { "src": "templates/meta/LLMcliche.md",         "dest": ".elf/managed/LLMcliche.md",             "tier": "managed", "overlayable": true, "sha256": "f4789037e146d3c749ce768d7805230a13874fa74609649afb5f7642830539e7" },
     { "src": "templates/log/sessionTemplate.md",    "dest": ".elf/managed/templates/sessionTemplate.md",    "tier": "managed", "sha256": "090605d7999be6d6459e0009151804b3b37008ef00c259a09431464995ad35e4" },
     { "src": "templates/log/trialTemplate.md",      "dest": ".elf/managed/templates/trialTemplate.md",      "tier": "managed", "sha256": "fa72f994303d1750b54214460b340f30d25bab3687e0f0fd526418cb80a77f15" },
-    { "src": "templates/root/.gitignore",           "dest": ".gitignore",                      "tier": "hybrid",  "sha256": "117fcfacd9252bca401814a695c3ea2f1cd0b6c9019d4e23efd09c216de159fa" },
+    { "src": "templates/root/.gitignore",           "dest": ".gitignore",                      "tier": "hybrid",  "sha256": "8b8428332c3da9b283a90877d7a1a6acdb63c9f9267a3de16d8b303558d9c22d" },
     { "src": "templates/root/.editorconfig",        "dest": ".editorconfig",                   "tier": "managed", "sha256": "0964430fde7b520069a98037263a86564441b92282f1c152c13caa85a500be57" },
     { "src": "templates/root/AGENTS.md",            "dest": "AGENTS.md",                       "tier": "managed", "sha256": "40fe38a7c85fed32de62a51e4cea22a6eeb674d0029c8d3e6db6ab022825cad2" },
     { "src": "templates/meta/ProjectRule.md",       "dest": "0_Meta/ProjectRule.md",           "tier": "user",    "sha256": "0ac92bdf6105ace47906586d9af89b3109a1a37701edac150df355f0df68e7cd" },

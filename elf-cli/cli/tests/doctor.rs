@@ -1,4 +1,4 @@
-//! t05: `elf doctor` — 환경+프로젝트 종합 진단(읽기전용), 프로젝트 안/밖 동작.
+//! t05: `elf doctor`: 환경+프로젝트 종합 진단(읽기전용), 프로젝트 안/밖 동작.
 
 use assert_cmd::Command;
 use elf_cli::doctor::{DoctorEnv, Health, run_doctor};
@@ -72,7 +72,7 @@ fn en_project_reports_english_rule_set_info() {
     assert_eq!(c.health, Health::Info, "{:?}", r.checks);
     assert!(c.detail.contains("managed file(s) in this language") && c.detail.contains("canonical in this project"), "{}", c.detail);
     assert!(!r.checks.iter().any(|c| c.detail.contains("translation copies")), "no leftovers in a new project");
-    assert_eq!(r.warnings(), 0, "{:?}", r.checks); // i18n은 Info — 경고 증가 없음
+    assert_eq!(r.warnings(), 0, "{:?}", r.checks); // i18n은 Info: 경고 증가 없음
 }
 
 #[test]
@@ -121,7 +121,7 @@ fn overlay_with_reasoned_removals_is_ok() {
     let root = new_project(tmp.path());
     fs::write(
         root.join("0_Meta/LLMcliche.project.md"),
-        "# LLMcliche — project overlay\n## 추가 (add)\n- foo\n## 제외 (remove)\n- novel — 사유: 소설 연구 도메인 용어\n",
+        "# LLMcliche: project overlay\n## 추가 (add)\n- foo\n## 제외 (remove)\n- novel: 사유: 소설 연구 도메인 용어\n",
     )
     .unwrap();
     let r = run_doctor(&root, &env(true));
@@ -150,7 +150,7 @@ fn overlay_removal_without_reason_warns() {
 fn overlay_for_non_overlayable_base_warns() {
     let tmp = tempdir().unwrap();
     let root = new_project(tmp.path());
-    // LogConvention = 구조, 규약 파일 — overlay 비허용 (positive list 밖)
+    // LogConvention = 구조, 규약 파일: overlay 비허용 (positive list 밖)
     fs::write(root.join("0_Meta/LogConvention.project.md"), "## 추가 (add)\n- x\n").unwrap();
     let r = run_doctor(&root, &env(true));
     let c = check(&r, "overlay");
@@ -165,7 +165,7 @@ fn absent_overlay_reports_nothing() {
     let r = run_doctor(&root, &env(true));
     assert!(
         !r.checks.iter().any(|c| c.label == "overlay"),
-        "overlay는 선택 — 부재 시 무보고: {:?}",
+        "overlay는 선택: 부재 시 무보고: {:?}",
         r.checks
     );
 }
@@ -203,7 +203,7 @@ fn e2e_doctor_in_project_reports_elf() {
 fn claudeignore_info_only_when_present() {
     let tmp = tempdir().unwrap();
     let root = new_project(tmp.path());
-    // ≤ v2.23 템플릿은 init이 `.claudeignore`를 만들고(managed), v2.24부터는 만들지 않음 — 없을 때만 사용자 파일로 생성
+    // ≤ v2.23 템플릿은 init이 `.claudeignore`를 만들고(managed), v2.24부터는 만들지 않음: 없을 때만 사용자 파일로 생성
     let ci = root.join(".claudeignore");
     if !ci.exists() {
         fs::write(&ci, "Archive/\n").unwrap();

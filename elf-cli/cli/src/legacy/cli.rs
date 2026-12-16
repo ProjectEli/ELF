@@ -1,4 +1,4 @@
-//! [동결] ELF v2.27.4 `main.rs`의 로그 명령 처리(출력과 종료 코드 그대로) — 이전 형식 저장소 전용.
+//! [동결] ELF v2.27.4 `main.rs`의 로그 명령 처리(출력과 종료 코드 그대로): 이전 형식 저장소 전용.
 //! 반환 = 종료 코드. 쓰기 명령이 성공하면 끝에 이관 안내 1줄(v2.28.1 추가).
 
 use std::path::Path;
@@ -299,7 +299,7 @@ pub fn validate(root: &Path, check: bool) -> i32 {
     }
 }
 
-/// `elf check logs`용 — 2.27.4 검사 줄(접두 `issue: `/`warn: `/`ok: `/`hint: `)과 이관 안내 info.
+/// `elf check logs`용: 2.27.4 검사 줄(접두 `issue: `/`warn: `/`ok: `/`hint: `)과 이관 안내 info.
 /// Registry 파싱 불가(2.27의 exit 5)는 issue 줄로 바꿔 넣음(check 범위는 issue = exit 4).
 pub fn check_logs_lines(root: &Path) -> Vec<String> {
     let mut out = match validate::run_validate(root) {

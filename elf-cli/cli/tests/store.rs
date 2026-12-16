@@ -1,5 +1,5 @@
 //! 버전 보관소(v3.0 S044 t58): `elf self list|install|uninstall|prune`, `check version` 보관소 줄.
-//! 가짜 Release 폴더(`ELF_RELEASES`)와 임시 보관소(`ELF_HOME`) — 네트워크와 실제 `~/.elf`를 쓰지 않음.
+//! 가짜 Release 폴더(`ELF_RELEASES`)와 임시 보관소(`ELF_HOME`): 네트워크와 실제 `~/.elf`를 쓰지 않음.
 
 use elf_cli::init::{InitOptions, run_init};
 use sha2::{Digest, Sha256};
@@ -25,7 +25,7 @@ fn exe() -> &'static str {
     if cfg!(windows) { "elf.exe" } else { "elf" }
 }
 
-/// zip(stored) 최소 작성 — 최상위에 실행 파일과 README.
+/// zip(stored) 최소 작성: 최상위에 실행 파일과 README.
 fn zip(files: &[(&str, &[u8])]) -> Vec<u8> {
     let (mut out, mut cd) = (Vec::new(), Vec::new());
     for (name, body) in files {
@@ -60,7 +60,7 @@ fn zip(files: &[(&str, &[u8])]) -> Vec<u8> {
     out
 }
 
-/// tar.xz — `elf-cli-<target>/` 아래 파일(cargo-dist 형식).
+/// tar.xz: `elf-cli-<target>/` 아래 파일(cargo-dist 형식).
 fn tar_xz(dir: &str, files: &[(&str, &[u8])]) -> Vec<u8> {
     let mut t = Vec::new();
     for (name, body) in files {
@@ -138,10 +138,10 @@ fn install_list_prune_uninstall_with_sha_check() {
     // 목록
     let (code, out) = elf(cwd, &home, &rel, &["self", "list"]);
     assert_eq!(code, 0, "{out}");
-    assert!(out.contains("version store: ") && out.contains("— 2 version(s)"), "{out}");
+    assert!(out.contains("version store: ") && out.contains(": 2 version(s)"), "{out}");
     assert!(out.find("v9.9.1 (line 9.9, structure generation 2)").unwrap() < out.find("v9.9.0").unwrap(), "newest first: {out}");
     let (_, out) = elf(cwd, &home, &rel, &["self", "list", "--available"]);
-    assert!(out.contains("v9.9.1 (line 9.9, structure generation 2) — stored") && out.contains("v9.8.3 (line 9.8"), "{out}");
+    assert!(out.contains("v9.9.1 (line 9.9, structure generation 2); stored") && out.contains("v9.8.3 (line 9.8"), "{out}");
     assert!(!out.contains("9.9.2-rc"), "pre-releases are not offered: {out}");
 
     // check version: 프로젝트 줄의 실행 파일
@@ -153,14 +153,14 @@ fn install_list_prune_uninstall_with_sha_check() {
     let mp = proj.join(".elf/manifest.json");
     let cli = elf_cli::embed::version();
     let (_, out) = elf(&proj, &home, &rel, &["check", "version"]);
-    assert!(out.contains("— 2 version(s)") && out.contains(&format!("ok: line {}: this CLI", elf_cli::pin::parse(cli).unwrap().line())), "{out}");
+    assert!(out.contains(": 2 version(s)") && out.contains(&format!("ok: line {}: this CLI", elf_cli::pin::parse(cli).unwrap().line())), "{out}");
     let m = fs::read_to_string(&mp).unwrap();
     fs::write(&mp, m.replace(&format!("\"elf_version\": \"{cli}\""), "\"elf_version\": \"v9.9.0\"")).unwrap();
     let (_, out) = elf(&proj, &home, &rel, &["check", "version"]);
     assert!(out.contains("ok: line 9.9: v9.9.1 in the version store"), "{out}");
     fs::write(&mp, m.replace(&format!("\"elf_version\": \"{cli}\""), "\"elf_version\": \"v9.8.0\"")).unwrap();
     let (_, out) = elf(&proj, &home, &rel, &["check", "version"]);
-    assert!(out.contains("line 9.8: not in the version store — the first command here installs it (or `elf self install 9.8`)"), "{out}");
+    assert!(out.contains("line 9.8: not in the version store; the first command here installs it (or `elf self install 9.8`)"), "{out}");
 
     // 정리와 삭제
     let (code, out) = elf(cwd, &home, &rel, &["self", "prune"]);
@@ -170,5 +170,5 @@ fn install_list_prune_uninstall_with_sha_check() {
     assert!(code == 0 && out.contains("removed v9.9.1"), "{out}");
     let (code, out) = elf(cwd, &home, &rel, &["self", "uninstall", "v9.9.1"]);
     assert!(code == 1 && out.contains("is not in the version store"), "{out}");
-    assert!(elf(cwd, &home, &rel, &["self", "list"]).1.contains("— 0 version(s)"));
+    assert!(elf(cwd, &home, &rel, &["self", "list"]).1.contains(": 0 version(s)"));
 }

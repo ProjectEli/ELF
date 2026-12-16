@@ -1,4 +1,4 @@
-//! `elf session new` / `session close` — 세션 수명주기 (P012 t01, t02; 구조 개편 P022 §6, S044).
+//! `elf session new` / `session close`: 세션 수명주기 (P012 t01, t02; 구조 개편 P022 §6, S044).
 //!
 //! 로그는 `2_Log/S/`(연구), `2_Log/G/`(거버넌스)에 고정되고 옮기지 않음. 상태 = YAML 헤더 `status`.
 //! 헤더는 elf 명령만 씀: `session new --goal`(goal), `session close --from`(conclusion, user_note).
@@ -17,21 +17,21 @@ use crate::sections::LogLang;
 
 #[derive(Debug)]
 pub enum SessionError {
-    /// 계산된 로그 파일이 이미 존재 — refuse (exit 3)
+    /// 계산된 로그 파일이 이미 존재: refuse (exit 3)
     Exists(String),
-    /// 제목, goal 등 입력 오류 — refuse
+    /// 제목, goal 등 입력 오류: refuse
     BadTitle(String),
     /// 닫을(쓸) 진행 중 세션 없음
     NoOpenSession,
-    /// 진행 중 세션 여럿 — 명시 필요
+    /// 진행 중 세션 여럿: 명시 필요
     MultipleOpen(Vec<String>),
     /// 지정 세션 없음
     NotFound(String),
-    /// 입력 파일 검사 실패 — 쓰지 않은 이유 목록 (refuse, exit 3)
+    /// 입력 파일 검사 실패: 쓰지 않은 이유 목록 (refuse, exit 3)
     Rejected(Vec<String>),
-    /// 로그 헤더(YAML 6키, 3.10 이전 로그는 7키)를 읽을 수 없음 — 형식 오류 위치 (refuse, exit 3)
+    /// 로그 헤더(YAML 6키, 3.10 이전 로그는 7키)를 읽을 수 없음: 형식 오류 위치 (refuse, exit 3)
     BadHeader(String),
-    /// 이전 형식 로그가 남아 있음 — `elf update`로 이관 먼저 (refuse, exit 3)
+    /// 이전 형식 로그가 남아 있음: `elf update`로 이관 먼저 (refuse, exit 3)
     Legacy(Vec<String>),
     Io(io::Error),
 }
@@ -48,7 +48,7 @@ pub fn refuse_legacy(root: &Path) -> Result<(), SessionError> {
     if m.is_empty() { Ok(()) } else { Err(SessionError::Legacy(m)) }
 }
 
-/// 세션 기록이 이미 있는가 — 새 구조 로그 또는 이전 형식 흔적(현재 폴더 init 판정).
+/// 세션 기록이 이미 있는가: 새 구조 로그 또는 이전 형식 흔적(현재 폴더 init 판정).
 pub fn has_session_records(root: &Path) -> bool {
     !logs::scan_all(root).is_empty() || !logs::legacy_markers(root).is_empty()
 }
@@ -84,9 +84,9 @@ fn template_body(lang: LogLang) -> &'static str {
 
 pub struct SessionNewOptions {
     pub title: String,
-    /// YYYY-MM-DD — 주입형(테스트 결정성; main이 오늘 날짜 주입)
+    /// YYYY-MM-DD: 주입형(테스트 결정성; main이 오늘 날짜 주입)
     pub date: String,
-    /// 세션 목표 1-2문장 — 필수(헤더는 명령만 쓰므로 만들 때 정함)
+    /// 세션 목표 1-2문장: 필수(헤더는 명령만 쓰므로 만들 때 정함)
     pub goal: String,
     /// 거버넌스 세션(`2_Log/G/`)
     pub gov: bool,
@@ -139,7 +139,7 @@ pub fn run_session_new(root: &Path, opts: &SessionNewOptions) -> Result<SessionN
 
 pub struct CloseOptions {
     pub id: Option<String>,
-    /// `--from` 파일 내용 — YAML 블록(conclusion 필수, user_note)
+    /// `--from` 파일 내용: YAML 블록(conclusion 필수, user_note)
     pub body: Option<String>,
     pub date: String,
 }
@@ -155,7 +155,7 @@ pub struct CloseResult {
 }
 
 /// `--from` 파일에 handoff 키가 있을 때의 알림(v3.11: 헤더 handoff 없음, 진행 상태는 trial에서 계산).
-pub const HANDOFF_IGNORED: &str = "the handoff key is ignored — the header has no handoff since 3.11; the state is read from the trials (`elf log show <ID>`)";
+pub const HANDOFF_IGNORED: &str = "the handoff key is ignored; the header has no handoff since 3.11; the state is read from the trials (`elf log show <ID>`)";
 
 /// 종료 파일 예(거부 메시지에 함께 출력).
 pub const CLOSE_FILE_EXAMPLE: &str = "---\nconclusion: '현재 유효한 최종 결론'\nuser_note: '사용자 원문(없으면 빈 값)'\n---";
@@ -171,7 +171,7 @@ pub fn run_session_close(root: &Path, opts: &CloseOptions) -> Result<CloseResult
     let log_rel = logs::rel_of(&target);
     if h.status == Status::Deprecated {
         return Err(SessionError::Rejected(vec![format!(
-            "{} is deprecated — the header of a deprecated session is not changed",
+            "{} is deprecated; the header of a deprecated session is not changed",
             target.id
         )]));
     }
@@ -196,7 +196,7 @@ pub fn run_session_close(root: &Path, opts: &CloseOptions) -> Result<CloseResult
     let ignored_handoff = pairs.iter().any(|(k, _)| k == header::OLD_HANDOFF);
     for (k, _) in &pairs {
         if !["conclusion", "user_note", header::OLD_HANDOFF].contains(&k.as_str()) {
-            problems.push(format!("key '{k}' is not allowed — allowed: conclusion (required), user_note"));
+            problems.push(format!("key '{k}' is not allowed; allowed: conclusion (required), user_note"));
         }
     }
     let get = |k: &str| pairs.iter().find(|(x, _)| x == k).map(|(_, v)| v.clone());
@@ -204,10 +204,10 @@ pub fn run_session_close(root: &Path, opts: &CloseOptions) -> Result<CloseResult
         // 종료된 세션: 파일에 든 conclusion, user_note만 교체. status와 handoff는 그대로
         let (c, u) = (get("conclusion"), get("user_note"));
         if c.is_none() && u.is_none() {
-            problems.push(format!("{} is already complete — give conclusion and/or user_note to replace", target.id));
+            problems.push(format!("{} is already complete; give conclusion and/or user_note to replace", target.id));
         }
         if c.as_deref().is_some_and(|c| c.trim().is_empty()) {
-            problems.push("conclusion is empty — a closed session keeps a conclusion".into());
+            problems.push("conclusion is empty; a closed session keeps a conclusion".into());
         }
         if !problems.is_empty() {
             return Err(SessionError::Rejected(problems));
@@ -229,7 +229,7 @@ pub fn run_session_close(root: &Path, opts: &CloseOptions) -> Result<CloseResult
     }
     let conclusion = get("conclusion").unwrap_or_default();
     if conclusion.trim().is_empty() {
-        problems.push("conclusion is missing or empty — the session is not closed without a conclusion".into());
+        problems.push("conclusion is missing or empty; the session is not closed without a conclusion".into());
         problems.push(approval.into());
     }
     if !problems.is_empty() {
@@ -251,11 +251,11 @@ pub fn run_session_close(root: &Path, opts: &CloseOptions) -> Result<CloseResult
     let pending = crate::logcmd::progress(&content[at..]).pending;
     if !pending.is_empty() {
         warnings.push(format!(
-            "trials without Phase 2: {} — finish them or move the remaining work to a planning doc (LogConvention §5.2)",
+            "trials without Phase 2: {}; finish them or move the remaining work to a planning doc (LogConvention §5.2)",
             pending.join(", ")
         ));
     }
-    // 닫는 세션 범위의 점검 결과(비차단) — 종료 전 마지막 확인
+    // 닫는 세션 범위의 점검 결과(비차단): 종료 전 마지막 확인
     if let Ok(v) = crate::validate::run_validate(root) {
         let by_file = format!("{}_log.md", target.id);
         let by_id = format!("{}:", target.id);
@@ -287,7 +287,7 @@ pub const REGISTRY_COLS: usize = 6;
 const ACTION_FIX_REGISTRY: &str =
     "표시된 행을 스키마에 맞게 수정 후 명령 재실행 (이 도구는 Registry를 자동 수정하지 않음)";
 
-/// 판단 개입 필요 — 상위 LLM 에이전트 위임 신호 (P012 §0.1, exit 5).
+/// 판단 개입 필요: 상위 LLM 에이전트 위임 신호 (P012 §0.1, exit 5).
 /// stderr에 자가완결 보고 + `agent-action:` 고정 마커 출력(에이전트가 패턴 인식해 수리, 재실행).
 #[derive(Debug, PartialEq, Eq)]
 pub struct Escalation {
@@ -311,7 +311,7 @@ impl std::fmt::Display for Escalation {
         if !self.raw.is_empty() {
             writeln!(f, "  raw:      {}", self.raw)?;
         }
-        // 'agent-action:' 은 column 0 고정 마커 — grep/패턴 계약
+        // 'agent-action:' 은 column 0 고정 마커: grep/패턴 계약
         write!(f, "agent-action: {}", self.action)
     }
 }

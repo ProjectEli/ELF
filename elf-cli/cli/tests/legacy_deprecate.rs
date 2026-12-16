@@ -1,9 +1,9 @@
-//! [이식] ELF v2.27.4 `tests/deprecate.rs` — 이전 형식(2.27) 저장소에서 2.28.1이 2.27.4와 같이 동작하는지(동결 모듈, 명령 분기).
+//! [이식] ELF v2.27.4 `tests/deprecate.rs`: 이전 형식(2.27) 저장소에서 2.28.1이 2.27.4와 같이 동작하는지(동결 모듈, 명령 분기).
 //! fixture = `legacy_common::legacy_init`(2.27.4 init 결과). init, update 기능 테스트는 새 구조 테스트가 담당해 뺌.
 
 mod legacy_common;
 use legacy_common::legacy_init;
-// S038 t04 통합: `elf deprecate` — 단위별 폐기·복원 왕복, 조작 후 구조 검사 거부, 전체 폐기의 Registry·헤더,
+// S038 t04 통합: `elf deprecate`: 단위별 폐기·복원 왕복, 조작 후 구조 검사 거부, 전체 폐기의 Registry·헤더,
 // 부분+전체 공존, list 대조, 종료(close) 후 이동 표기 링크, 계획 문서 블록, 거부 조건·exit code.
 
 use assert_cmd::Command;
@@ -442,7 +442,7 @@ fn cli_exit_codes_and_list() {
     Command::cargo_bin("elf").unwrap().env("ELF_DISPATCH", "off").current_dir(&root).args(["deprecate", "S002", "--lines", "x-y", "--expect", "a"]).assert().code(2);
 }
 
-// ── purge (experimental, 기본 비활성 — S039 t03) ─────────────────────────
+// ── purge (experimental, 기본 비활성: S039 t03) ─────────────────────────
 
 fn enable_purge(root: &Path) {
     let p = root.join(".elf/config.json");

@@ -11,7 +11,7 @@ use std::path::{Component, Path, PathBuf};
 /// `.elf/config.json`의 자동 수정 스위치 키.
 pub const CONFIG_KEY: &str = "fix_links";
 
-/// config `fix_links` — 부재, 파싱 실패 = true(기본 켬, autoread와 같은 극성). 끄기는 명시적 false만.
+/// config `fix_links`: 부재, 파싱 실패 = true(기본 켬, autoread와 같은 극성). 끄기는 명시적 false만.
 pub fn fix_enabled(root: &Path) -> bool {
     fs::read_to_string(root.join(".elf").join("config.json"))
         .ok()
@@ -31,7 +31,7 @@ pub struct Link {
 
 /// 마크다운 인라인 링크 `](대상)` 중 **경로 모양**인 것(순수).
 /// 대상은 한 덩어리이고 뒤에는 제목(`"…"`, `'…'`)만 올 수 있음. 마지막 부분이 문자로 시작하는 확장자를
-/// 갖거나 `/`로 끝나야 경로로 봄 — 한국어 문장의 `[15](27)`, `](§17.9)`, `](설명 …)` 같은 오탐 제외.
+/// 갖거나 `/`로 끝나야 경로로 봄: 한국어 문장의 `[15](27)`, `](§17.9)`, `](설명 …)` 같은 오탐 제외.
 /// 제외: URL과 scheme, 앵커만, 자리표시(`{ } < > *`), 코드 블록(``` ``` ```, `~~~`)과 인라인 코드 안.
 pub fn links(content: &str) -> Vec<Link> {
     let mut out = Vec::new();
@@ -154,7 +154,7 @@ fn cut_anchor(l: &str, s: usize, e: usize) -> usize {
     }
 }
 
-/// URL scheme(`https:`, `mailto:`, `doi:` 등 두 글자 이상) — 드라이브 문자(`C:`)는 제외.
+/// URL scheme(`https:`, `mailto:`, `doi:` 등 두 글자 이상): 드라이브 문자(`C:`)는 제외.
 fn has_scheme(raw: &str) -> bool {
     match raw.find(':') {
         Some(c) if c >= 2 => {
@@ -239,7 +239,7 @@ pub fn inside(root: &Path, p: &Path) -> bool {
 }
 
 /// 프로젝트 밖 판정과 자동 수정의 경계(S056 t02): 프로젝트 루트부터 위로 올라가며 `.git`(폴더, 또는 worktree의
-/// 파일)이 있는 첫 폴더, 없으면 프로젝트 루트. 같은 저장소의 파일은 기록과 함께 보존되므로 안으로 봄 — 저장소의
+/// 파일)이 있는 첫 폴더, 없으면 프로젝트 루트. 같은 저장소의 파일은 기록과 함께 보존되므로 안으로 봄: 저장소의
 /// 하위 폴더 프로젝트(예: 기록 폴더가 제품 코드를 인용)도 같게. git 프로그램은 쓰지 않고 존재만 확인.
 pub fn boundary(root: &Path) -> PathBuf {
     let mut d = Some(root);
@@ -252,7 +252,7 @@ pub fn boundary(root: &Path) -> PathBuf {
     root.to_path_buf()
 }
 
-/// 환경 변수(`%VAR%`, `$VAR`)나 홈(`~/`)으로 시작 — 이 기계에만 있는 경로.
+/// 환경 변수(`%VAR%`, `$VAR`)나 홈(`~/`)으로 시작: 이 기계에만 있는 경로.
 pub fn is_env_or_home(s: &str) -> bool {
     s.starts_with('%') || s.starts_with('$') || s == "~" || s.starts_with("~/") || s.starts_with("~\\")
 }
@@ -339,7 +339,7 @@ pub fn scan(content: &str, dir: &Path, bound: &Path, check_outside: bool) -> Sca
     r
 }
 
-/// 고칠 자리를 내용에 반영(뒤에서부터 — 앞쪽 범위가 밀리지 않음). 경로 글자만 바뀌고 나머지는 그대로.
+/// 고칠 자리를 내용에 반영(뒤에서부터: 앞쪽 범위가 밀리지 않음). 경로 글자만 바뀌고 나머지는 그대로.
 pub fn apply(content: &str, fixes: &[Fix]) -> String {
     let mut sorted: Vec<&Fix> = fixes.iter().collect();
     sorted.sort_by_key(|f| f.start);
@@ -419,7 +419,7 @@ mod tests {
     #[test]
     fn decode_percent() {
         assert_eq!(decode("a%20b.md"), "a b.md");
-        assert_eq!(decode("%E2%80%94.md"), "—.md");
+        assert_eq!(decode("%E2%86%92.md"), "→.md");
         assert_eq!(decode("100%.md"), "100%.md");
         assert_eq!(decode("%zz.md"), "%zz.md");
     }

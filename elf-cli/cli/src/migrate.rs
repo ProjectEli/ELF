@@ -1,8 +1,8 @@
-//! 구조 이관 — 이전 형식 로그와 폐기 기록을 새 구조로 (P022 §7, LogConvention §7). `elf update`가 부름.
+//! 구조 이관: 이전 형식 로그와 폐기 기록을 새 구조로 (P022 §7, LogConvention §7). `elf update`가 부름.
 //!
 //! 대상 판정 = 파일 상태(버전 아님): 구 위치 로그(`2_Log/S###_log.md`, `Archive/`, `Deprecated/`), 인용 블록 헤더,
 //! `Session_Registry.tsv`, 계획 문서 `Deprecated/`. 전제 = git 작업 트리가 깨끗함(되돌림 = git).
-//! 계획을 먼저 세우고 경고가 하나라도 있으면 아무것도 쓰지 않고 결정 파일(`.elf/runtime/migration.yaml`)을 만듦 —
+//! 계획을 먼저 세우고 경고가 하나라도 있으면 아무것도 쓰지 않고 결정 파일(`.elf/runtime/migration.yaml`)을 만듦:
 //! status 칸을 채우고 목록의 파일을 고친 뒤 `elf update`를 다시 실행하면 한 번에 적용하고 결정 파일을 지움.
 //!
 //! 하는 일: 헤더 → YAML 7키(같은 뜻 필드 대응, 그 밖의 필드 삭제와 보고), 로그 → `2_Log/S/`(링크 재계산),
@@ -60,7 +60,7 @@ pub fn git_precondition(root: &Path) -> Result<(), String> {
     let git = |args: &[&str]| std::process::Command::new("git").args(args).current_dir(root).output();
     let o = match git(&["status", "--porcelain", "--untracked-files=all", "--", "."]) {
         Ok(o) if o.status.success() => o,
-        _ => return Err("not a git repository — the migration is undone with git, so put the project under git and commit first".into()),
+        _ => return Err("not a git repository; the migration is undone with git, so put the project under git and commit first".into()),
     };
     let dirty: Vec<String> = String::from_utf8_lossy(&o.stdout)
         .lines()
@@ -70,13 +70,13 @@ pub fn git_precondition(root: &Path) -> Result<(), String> {
     if !dirty.is_empty() {
         let more = if dirty.len() > 5 { " …" } else { "" };
         return Err(format!(
-            "git working tree is not clean ({} path(s): {}{more}) — commit or stash first; the migration is undone with git",
+            "git working tree is not clean ({} path(s): {}{more}); commit or stash first; the migration is undone with git",
             dirty.len(),
             dirty.iter().take(5).cloned().collect::<Vec<_>>().join(", ")
         ));
     }
     if !git(&["rev-parse", "--verify", "--quiet", "HEAD"]).is_ok_and(|h| h.status.success()) {
-        return Err("no git commit yet — commit first (the migration is undone with git)".into());
+        return Err("no git commit yet; commit first (the migration is undone with git)".into());
     }
     Ok(())
 }
@@ -105,13 +105,13 @@ impl Warning {
         let mut s = format!("{}: {}", self.log, self.kind);
         if self.fill {
             s.push_str(&format!(
-                " (header '{}', Registry '{}') — fill status",
+                " (header '{}', Registry '{}'); fill status",
                 self.header.as_deref().unwrap_or("-"),
                 self.registry.as_deref().unwrap_or("-")
             ));
         }
         if let Some(d) = &self.detail {
-            s.push_str(&format!(" — {d}"));
+            s.push_str(&format!(": {d}"));
         }
         s
     }
@@ -148,7 +148,7 @@ pub fn read_decisions(root: &Path) -> BTreeMap<String, String> {
 
 fn decision_text(warnings: &[Warning], prior: &BTreeMap<String, String>) -> String {
     let mut s = String::from(
-        "# elf update — 이관 결정 파일 (LogConvention §7). git 추적 밖(.elf/runtime/), 적용되면 elf가 지움.\n\
+        "# elf update: 이관 결정 파일 (LogConvention §7). git 추적 밖(.elf/runtime/), 적용되면 elf가 지움.\n\
          # status 칸이 있는 항목: 근거(evidence)와 로그 본문을 보고 ongoing, complete, deprecated 중 하나를 사용자 확인 뒤 채움.\n\
          # status 칸이 없는 항목: detail의 파일을 고친 뒤 재실행. 모두 맞으면 `elf update`가 한 번에 적용함.\n",
     );
@@ -400,7 +400,7 @@ fn evidence(body: &str, has_conclusion: bool) -> String {
     format!("last trial: {}; conclusion line: {}; deprecation marker: {}", last.unwrap_or_else(|| "-".into()), yn(concl), yn(dep))
 }
 
-/// 규범 주석의 시작 표지(한국어 틀, 영어 틀 — P017).
+/// 규범 주석의 시작 표지(한국어 틀, 영어 틀: P017).
 const NORM_MARKS: [&str; 2] = ["<!-- ELF 규범", "<!-- ELF norms"];
 
 /// 내장 sessionTemplate(프로젝트 언어)의 규범 주석(`<!-- ELF 규범 … -->`, `<!-- ELF norms … -->`).
@@ -436,7 +436,7 @@ fn refresh_norm(body: &str, current: &str) -> (String, bool) {
 // ── 링크 ──────────────────────────────────────────────────────────
 
 /// `a/b/../c` → `a/c`. 루트 밖으로 나가면 None.
-/// 루트 밖은 앞의 `..`로 남김(예: 프레임워크 `_dev`의 `../../elf-cli/…` — 파일 시스템에서 확인 가능).
+/// 루트 밖은 앞의 `..`로 남김(예: 프레임워크 `_dev`의 `../../elf-cli/…`: 파일 시스템에서 확인 가능).
 fn normalize(p: &str) -> Option<String> {
     let mut parts: Vec<&str> = Vec::new();
     for c in p.split('/') {
@@ -549,8 +549,8 @@ fn is_rel_path(s: &str) -> bool {
     (s.starts_with("../") || s.starts_with("./")) && !s.contains(char::is_whitespace) && s.len() > 3
 }
 
-/// 링크 괄호 안 → (경로, 나머지: `#조각`, 제목). 링크가 아니면 None — `<…>` 형식, 공백 뒤가 제목(`"`, `'`, `(`)이
-/// 아닌 경우(CommonMark: 목적지에 공백 불가 — 예: 산문 `[DOC](CHANGELOG, CLI.md)`).
+/// 링크 괄호 안 → (경로, 나머지: `#조각`, 제목). 링크가 아니면 None: `<…>` 형식, 공백 뒤가 제목(`"`, `'`, `(`)이
+/// 아닌 경우(CommonMark: 목적지에 공백 불가: 예: 산문 `[DOC](CHANGELOG, CLI.md)`).
 fn split_target(raw: &str) -> Option<(&str, &str)> {
     let lead = raw.len() - raw.trim_start().len();
     let r = &raw[lead..];
@@ -583,7 +583,7 @@ fn recompute(
     let abs = join(old_dir, p)?;
     let decoded = abs.replace("%20", " ");
     let target = moves.get(&abs).or_else(|| moves.get(&decoded)).cloned().unwrap_or_else(|| abs.clone());
-    // 대상이 없으면(옮겨지는 파일도 아니면) 바꾸지 않음 — 산문 속 `[REL](main)` 같은 링크 모양 텍스트 보호.
+    // 대상이 없으면(옮겨지는 파일도 아니면) 바꾸지 않음: 산문 속 `[REL](main)` 같은 링크 모양 텍스트 보호.
     // .md 대상은 깨진 링크로 알림(check logs와 같은 기준)
     if !moves.contains_key(&abs) && !moves.contains_key(&decoded) && !root.join(&abs).exists() && !root.join(&decoded).exists() {
         if p.ends_with(".md") {
@@ -606,8 +606,8 @@ fn recompute(
     (new != p).then(|| format!("{lead}{new}"))
 }
 
-/// 변경 목록의 줄 번호를 결과 파일(`text`) 기준으로. 예상 위치 = 입력 줄 + `delta`(결과와 입력의 줄 수 차이 — 줄 수가
-/// 바뀌는 곳은 본문 앞의 헤더와 규범 주석뿐). 차례를 지키며 `after`가 든 줄 가운데 예상 위치에 가장 가까운 줄을 고름 —
+/// 변경 목록의 줄 번호를 결과 파일(`text`) 기준으로. 예상 위치 = 입력 줄 + `delta`(결과와 입력의 줄 수 차이: 줄 수가
+/// 바뀌는 곳은 본문 앞의 헤더와 규범 주석뿐). 차례를 지키며 `after`가 든 줄 가운데 예상 위치에 가장 가까운 줄을 고름:
 /// 같은 문자열이 앞 줄에 바뀌지 않은 채 있어도 그 줄을 보고하지 않게(3.0.1). 못 찾으면 예상 위치.
 fn locate(file: &str, text: &str, raw: Vec<(usize, &'static str, String, String)>, delta: isize, out: &mut Vec<Change>) {
     let lines: Vec<&str> = text.lines().collect();
@@ -645,7 +645,7 @@ fn status_word_prefix(v: &str) -> Option<&'static str> {
     })
 }
 
-/// 첫 trial 앞 본문의 목표 줄(`**목표**: …`, `목표: …`, `## 목표` 등) — 헤더에 목표가 없을 때 원천 안내용.
+/// 첫 trial 앞 본문의 목표 줄(`**목표**: …`, `목표: …`, `## 목표` 등): 헤더에 목표가 없을 때 원천 안내용.
 fn body_goal_line(body: &str) -> Option<String> {
     for l in body.lines() {
         if l.starts_with("## t") {
@@ -670,7 +670,7 @@ fn tracked(root: &Path) -> Option<Vec<String>> {
     Some(String::from_utf8_lossy(&o.stdout).split('\0').filter(|s| !s.is_empty()).map(str::to_string).collect())
 }
 
-/// 링크 재계산 대상 문서(`.md`) — 추적 파일만(git이 아니면 폴더 전체). 점 폴더, `node_modules`, `target` 제외.
+/// 링크 재계산 대상 문서(`.md`): 추적 파일만(git이 아니면 폴더 전체). 점 폴더, `node_modules`, `target` 제외.
 fn link_docs(root: &Path, tracked: Option<&[String]>) -> Vec<PathBuf> {
     match tracked {
         Some(t) => t
@@ -821,7 +821,7 @@ fn convert_origins(
             warnings.push(Warning::fix(
                 doc_rel_old,
                 "deprecation marker without its block",
-                format!("{id}: no `<!-- deprecated:begin {id} -->` block in the .partial.md file — restore it from git or delete the marker line"),
+                format!("{id}: no `<!-- deprecated:begin {id} -->` block in the .partial.md file; restore it from git or delete the marker line"),
             ));
             out.push(l.to_string());
             continue;
@@ -891,7 +891,7 @@ fn collect_sources(root: &Path, p: &mut Plan) -> Vec<Source> {
 pub fn plan(root: &Path, decisions: &BTreeMap<String, String>, today: &str) -> io::Result<Plan> {
     let mut p = Plan::default();
 
-    // Registry TSV(2.4~2.27 = `2_Log/Wiki/`, 그 전 = 옛 로그 폴더의 `1_Wiki/`, `2_Wiki/` — 먼저 나온 행 우선)
+    // Registry TSV(2.4~2.27 = `2_Log/Wiki/`, 그 전 = 옛 로그 폴더의 `1_Wiki/`, `2_Wiki/`: 먼저 나온 행 우선)
     let mut rows: BTreeMap<String, session::RegistryRow> = BTreeMap::new();
     let tsvs: Vec<&str> = logs::OLD_REGISTRY_RELS.into_iter().filter(|r| root.join(r).is_file()).collect();
     for rel in &tsvs {
@@ -905,7 +905,7 @@ pub fn plan(root: &Path, decisions: &BTreeMap<String, String>, today: &str) -> i
             Err(e) => p.warnings.push(Warning::fix(
                 rel,
                 "Registry row cannot be read",
-                format!("line {}: expected {}, found {} — fix the row", e.line, e.expected, e.found),
+                format!("line {}: expected {}, found {}; fix the row", e.line, e.expected, e.found),
             )),
         }
     }
@@ -921,7 +921,7 @@ pub fn plan(root: &Path, decisions: &BTreeMap<String, String>, today: &str) -> i
     let dup: BTreeSet<(Series, u32)> = by_id.iter().filter(|(_, v)| v.len() > 1).map(|(k, _)| *k).collect();
     for k in &dup {
         let v = &by_id[k];
-        p.warnings.push(Warning::fix(&v[0], "same session number in two places", format!("{} — keep one (move or delete the other), then rerun", v.join(", "))));
+        p.warnings.push(Warning::fix(&v[0], "same session number in two places", format!("{}; keep one (move or delete the other), then rerun", v.join(", "))));
     }
 
     // 번호 배정: 새 구조에 같은 번호의 다른 로그가 있으면(이관 뒤 구버전 CLI가 만든 로그) 다음 빈 번호
@@ -976,7 +976,7 @@ pub fn plan(root: &Path, decisions: &BTreeMap<String, String>, today: &str) -> i
                 let (meta, body) = split_meta(&text);
                 let target = meta.get("source").cloned().unwrap_or_else(|| format!("{PLAN_BASE}/{name}"));
                 if root.join(&target).exists() {
-                    p.warnings.push(Warning::fix(&rel, "a file with the same name exists where it would go back", format!("{target} — keep one, then rerun")));
+                    p.warnings.push(Warning::fix(&rel, "a file with the same name exists where it would go back", format!("{target}; keep one, then rerun")));
                     continue;
                 }
                 moves.insert(rel.clone(), target.clone());
@@ -1014,7 +1014,7 @@ pub fn plan(root: &Path, decisions: &BTreeMap<String, String>, today: &str) -> i
         let new_rel = logs::log_rel(s.series, *num);
         let new_id = logs::id_of(s.series, *num);
         let Some(lg) = legacy_header(&s.text) else {
-            p.warnings.push(Warning::fix(&s.old_rel, "no header found", "expected `# S###: title` then `> **Status**: …` lines — fix the header by hand, then rerun".into()));
+            p.warnings.push(Warning::fix(&s.old_rel, "no header found", "expected `# S###: title` then `> **Status**: …` lines; fix the header by hand, then rerun".into()));
             p.headers.push(HeaderRow { old: s.old_rel.clone(), new: new_rel.clone(), note: "warning: no header found".into(), ..Default::default() });
             continue;
         };
@@ -1023,7 +1023,7 @@ pub fn plan(root: &Path, decisions: &BTreeMap<String, String>, today: &str) -> i
         };
         let row = rows.get(&logs::id_of(s.series, s.num)).filter(|_| s.series == Series::S);
 
-        // 헤더 값(상태와 무관 — 경고가 난 로그도 미리보기 표에 남김)
+        // 헤더 값(상태와 무관: 경고가 난 로그도 미리보기 표에 남김)
         let created = [get(&["Created"]), get(&["Date"]), row.map(|r| r.date.clone()).unwrap_or_default()]
             .iter()
             .find_map(|v| date_of(v))
@@ -1071,7 +1071,7 @@ pub fn plan(root: &Path, decisions: &BTreeMap<String, String>, today: &str) -> i
                 other => {
                     let concl = !get(&["결론"]).is_empty() || row.is_some_and(|r| !clean_value(&r.key_finding).is_empty());
                     let kind: String = if other.is_some() { "decision file status is not ongoing, complete or deprecated".into() } else { kind.into() };
-                    notes.insert(0, format!("warning: {kind} — fill status"));
+                    notes.insert(0, format!("warning: {kind}; fill status"));
                     p.warnings.push(Warning {
                         log: s.old_rel.clone(),
                         kind,
@@ -1087,7 +1087,7 @@ pub fn plan(root: &Path, decisions: &BTreeMap<String, String>, today: &str) -> i
                 }
             },
         };
-        // 7키에 없는 필드와 진행 중 로그의 결론 = 본문 한 줄로 보존(사용자 결정 2026-11-10 — 링크와 값 손실 없음)
+        // 7키에 없는 필드와 진행 중 로그의 결론 = 본문 한 줄로 보존(사용자 결정 2026-11-10: 링크와 값 손실 없음)
         let known = ["Created", "Date", "Modified", "Status", "목표", "Goal", "목적", "Objective", "Handoff", "결론"];
         let mut kept: Vec<String> = Vec::new();
         for (f, v) in &lg.fields {
@@ -1114,7 +1114,7 @@ pub fn plan(root: &Path, decisions: &BTreeMap<String, String>, today: &str) -> i
         links_changed += rw.links;
         spans_changed += rw.spans;
         for b in rw.broken {
-            p.warnings.push(Warning::fix(&s.old_rel, "link target does not exist", format!("{b} — fix or remove the link (it was broken before the migration)")));
+            p.warnings.push(Warning::fix(&s.old_rel, "link target does not exist", format!("{b}; fix or remove the link (it was broken before the migration)")));
         }
         let (body, refreshed) = refresh_norm(&body, &norm);
         norm_refreshed += refreshed as usize;
@@ -1182,10 +1182,10 @@ pub fn plan(root: &Path, decisions: &BTreeMap<String, String>, today: &str) -> i
         if *resume {
             if existing.get(&new_rel) == Some(&text) {
                 p.deletes.push(s.old_rel.clone());
-                p.lines.push(format!("{} already migrated to {new_rel} — removing the old file", s.old_rel));
-                notes.push("already migrated — the old file is removed".into());
+                p.lines.push(format!("{} already migrated to {new_rel}; removing the old file", s.old_rel));
+                notes.push("already migrated; the old file is removed".into());
             } else {
-                p.warnings.push(Warning::fix(&s.old_rel, "the new location already has this session", format!("{new_rel} has the same title but different content — keep one, then rerun")));
+                p.warnings.push(Warning::fix(&s.old_rel, "the new location already has this session", format!("{new_rel} has the same title but different content; keep one, then rerun")));
                 notes.insert(0, "warning: the new location already has this session".into());
             }
             hrow.note = notes.join("; ");
@@ -1237,12 +1237,12 @@ pub fn plan(root: &Path, decisions: &BTreeMap<String, String>, today: &str) -> i
                 );
                 let text = format!("{}# {id}: {}\n\n{mark}\n", header::render(&h), r.title.trim());
                 p.writes.push((logs::log_rel(series, n), text.into_bytes()));
-                p.lines.push(format!("{id}: purged before the migration — wrote a header-only log (number kept, no store)"));
+                p.lines.push(format!("{id}: purged before the migration; wrote a header-only log (number kept, no store)"));
             }
             _ => p.warnings.push(Warning::fix(
                 registry_rel,
                 "Registry row without a log file",
-                format!("{id} ({}) — restore the log from git, or delete the row", r.status),
+                format!("{id} ({}); restore the log from git, or delete the row", r.status),
             )),
         }
     }
@@ -1305,7 +1305,7 @@ pub fn plan(root: &Path, decisions: &BTreeMap<String, String>, today: &str) -> i
         }
     }
 
-    // 흔적 줄 없는 블록 — 잃지 않게 보관(이관 뒤 `elf check`가 표기 줄 없는 보관 파일로 경고)
+    // 흔적 줄 없는 블록: 잃지 않게 보관(이관 뒤 `elf check`가 표기 줄 없는 보관 파일로 경고)
     for (id, b) in std::mem::take(&mut blocks) {
         let src_old = containers.iter().find(|(c, _)| *c == b.container).and_then(|(_, s)| s.clone()).unwrap_or_default();
         let src = moves.get(&src_old).cloned().unwrap_or(src_old);
@@ -1319,7 +1319,7 @@ pub fn plan(root: &Path, decisions: &BTreeMap<String, String>, today: &str) -> i
             ("replaced_by", b.replaced_by.clone()),
         ];
         stores.out.push((id.clone(), deprecate::store_text(&meta, &content)));
-        p.lines.push(format!("{id}: block in {} had no marker line in {src} — stored anyway; `elf check` will list it", b.container));
+        p.lines.push(format!("{id}: block in {} had no marker line in {src}; stored anyway; `elf check` will list it", b.container));
     }
     for (id, text) in &stores.out {
         p.writes.push((deprecate::store_rel(id), deprecate::compress_text(text)?));
@@ -1341,10 +1341,10 @@ pub fn plan(root: &Path, decisions: &BTreeMap<String, String>, today: &str) -> i
         p.lines.push(format!("logs: {} moved to 2_Log/S/ (or 2_Log/G/), header → YAML 7 keys", moved.len()));
     }
     for r in &renumbered {
-        p.lines.push(format!("renumbered {r} — a log made by an older CLI after the migration"));
+        p.lines.push(format!("renumbered {r}; a log made by an older CLI after the migration"));
     }
     for (f, ids) in &dropped {
-        p.lines.push(format!("header field kept as a body line (`{}`): {f} — {} log(s): {}", KEPT_PREFIX.trim(), ids.len(), ids.join(", ")));
+        p.lines.push(format!("header field kept as a body line (`{}`): {f}: {} log(s): {}", KEPT_PREFIX.trim(), ids.len(), ids.join(", ")));
     }
     if deprecations > 0 {
         p.lines.push(format!("deprecation records: {deprecations} converted (store: .elf/deprecated/)"));
@@ -1353,7 +1353,7 @@ pub fn plan(root: &Path, decisions: &BTreeMap<String, String>, today: &str) -> i
         p.lines.push(format!("links: {links_changed} recomputed ({touched} other file(s) changed)"));
     }
     if spans_changed > 0 {
-        p.lines.push(format!("code-span paths: {spans_changed} recomputed (a single relative path that resolves to a file) — review: history notes may have meant the old path"));
+        p.lines.push(format!("code-span paths: {spans_changed} recomputed (a single relative path that resolves to a file); review: history notes may have meant the old path"));
         let spans: Vec<&Change> = p.changes.iter().filter(|c| c.kind == "span").collect();
         for c in spans.iter().take(SHOW) {
             p.lines.push(format!("code span changed: {}:{} `{}` → `{}`", c.file, c.line, c.before, c.after));
@@ -1370,7 +1370,7 @@ pub fn plan(root: &Path, decisions: &BTreeMap<String, String>, today: &str) -> i
     }
     if !status_words.is_empty() {
         p.lines.push(format!(
-            "conclusion starts with a status word — review (the Registry Key Finding column often held the status too): {} log(s): {}",
+            "conclusion starts with a status word; review (the Registry Key Finding column often held the status too): {} log(s): {}",
             status_words.len(),
             status_words.join(", ")
         ));
@@ -1393,7 +1393,7 @@ pub fn plan(root: &Path, decisions: &BTreeMap<String, String>, today: &str) -> i
             String::new()
         };
         p.lines.push(format!(
-            "mentions (not links) of moved or removed files — left as written; review scripts and rules: {} file(s): {}{more}",
+            "mentions (not links) of moved or removed files; left as written; review scripts and rules: {} file(s): {}{more}",
             by_file.len(),
             shown.join(", ")
         ));
@@ -1405,7 +1405,7 @@ pub fn plan(root: &Path, decisions: &BTreeMap<String, String>, today: &str) -> i
 const SHOW: usize = 20;
 
 /// 링크가 아닌 옛 경로(`Archive/S012_log.md` 등)와 지운 파일 이름(`Session_Registry.tsv` 등) 언급 줄.
-/// 대상 = 이관이 쓰는 `.md`(새 내용)와 git 추적 텍스트 파일 전체(스크립트, `.claude/` 포함, 모든 깊이의 `.elf/` 제외 — 관리 파일).
+/// 대상 = 이관이 쓰는 `.md`(새 내용)와 git 추적 텍스트 파일 전체(스크립트, `.claude/` 포함, 모든 깊이의 `.elf/` 제외: 관리 파일).
 /// git이 아니면 폴더의 `.md`만.
 fn path_mentions(root: &Path, p: &Plan, moves: &BTreeMap<String, String>, tracked: Option<&[String]>) -> Vec<Mention> {
     let mut needles: Vec<String> = moves
@@ -1450,7 +1450,7 @@ fn path_mentions(root: &Path, p: &Plan, moves: &BTreeMap<String, String>, tracke
         }
     };
     for rel in files {
-        // ELF가 넣은 이전 배치 파일(구 규칙, 틀, gallery 스크립트)은 같은 갱신이 옮기거나 바꾸거나 지움 — 언급 보고 제외
+        // ELF가 넣은 이전 배치 파일(구 규칙, 틀, gallery 스크립트)은 같은 갱신이 옮기거나 바꾸거나 지움: 언급 보고 제외
         if p.deletes.contains(&rel) || written.contains_key(rel.as_str()) || crate::earlier::delivered_dest(&rel) {
             continue;
         }
@@ -1470,7 +1470,7 @@ fn path_mentions(root: &Path, p: &Plan, moves: &BTreeMap<String, String>, tracke
 
 // ── 미리보기(`elf update --dry-run --out <폴더>`) ─────────────────
 
-/// 미리보기 폴더 표지 — 이 파일이 있는 폴더만 비우고 다시 씀.
+/// 미리보기 폴더 표지: 이 파일이 있는 폴더만 비우고 다시 씀.
 pub const PREVIEW_MARK: &str = "ELF_MIGRATION_PREVIEW.txt";
 
 /// 미리보기 폴더 준비. 프로젝트 안은 `.elf/runtime/` 아래만(작업 트리를 더럽히지 않게), 비어 있지 않으면 표지가 있을 때만
@@ -1498,20 +1498,20 @@ pub fn prepare_preview(root: &Path, out: &Path) -> Result<PathBuf, String> {
         let r = r.to_string_lossy().replace('\\', "/");
         if !r.starts_with(".elf/runtime/") || r.trim_end_matches('/') == DECISION_REL {
             return Err(format!(
-                "--out {} is inside the project — use a folder outside it, or under .elf/runtime/ (git-ignored), so the working tree stays clean for the migration",
+                "--out {} is inside the project; use a folder outside it, or under .elf/runtime/ (git-ignored), so the working tree stays clean for the migration",
                 out.display()
             ));
         }
     }
     if full.exists() {
         if !full.is_dir() {
-            return Err(format!("--out {} is a file — give a folder", out.display()));
+            return Err(format!("--out {} is a file; give a folder", out.display()));
         }
         let empty = fs::read_dir(&full).map(|mut d| d.next().is_none()).unwrap_or(false);
         if !empty {
             if !full.join(PREVIEW_MARK).is_file() {
                 return Err(format!(
-                    "--out {} is not empty and is not an earlier preview (no {PREVIEW_MARK}) — give a new or empty folder",
+                    "--out {} is not empty and is not an earlier preview (no {PREVIEW_MARK}); give a new or empty folder",
                     out.display()
                 ));
             }
@@ -1525,7 +1525,7 @@ pub fn prepare_preview(root: &Path, out: &Path) -> Result<PathBuf, String> {
 fn preview_line(dir: &Path) -> String {
     let d = dir.display().to_string();
     format!(
-        "migration: preview written to {} — files/, headers.tsv, changes.tsv, mentions.tsv, warnings.tsv, report.txt (the project is untouched)",
+        "migration: preview written to {}; files/, headers.tsv, changes.tsv, mentions.tsv, warnings.tsv, report.txt (the project is untouched)",
         d.strip_prefix(r"\\?\").unwrap_or(&d)
     )
 }
@@ -1548,7 +1548,7 @@ fn write_tsv(path: &Path, head: &[&str], rows: impl Iterator<Item = Vec<String>>
 fn write_preview(dir: &Path, p: &Plan, report: &[String]) -> io::Result<()> {
     fs::write(
         dir.join(PREVIEW_MARK),
-        "elf update --dry-run --out — migration preview (nothing is written to the project, LogConvention §7)\n\
+        "elf update --dry-run --out; migration preview (nothing is written to the project, LogConvention §7)\n\
          files/        the content of the files the migration would write (paths from the root; deprecation stores as unpacked .md)\n\
          deletes.txt   files to delete, and folders to delete when they become empty\n\
          headers.tsv   per log: the 7 YAML key values after the migration, the source of goal and conclusion, kept lines, points to check\n\
@@ -1645,7 +1645,7 @@ pub fn apply(root: &Path, p: &Plan) -> io::Result<Vec<String>> {
             let _ = fs::remove_file(path.join(".gitkeep"));
         }
         if path.is_dir() && fs::remove_dir(&path).is_err() {
-            lines.push(format!("{d}/ kept — it still holds files that are not logs; review and move them"));
+            lines.push(format!("{d}/ kept; it still holds files that are not logs; review and move them"));
         }
     }
     lines.extend(logs::refresh(root)?.into_iter().map(|w| format!("warn: {w}")));
@@ -1661,11 +1661,11 @@ pub fn apply(root: &Path, p: &Plan) -> io::Result<Vec<String>> {
 /// 이관 실행 결과.
 #[derive(Debug)]
 pub enum Outcome {
-    /// 적용함 — 보고 줄
+    /// 적용함: 보고 줄
     Applied(Vec<String>),
-    /// dry-run — 계획과 경고(쓰지 않음)
+    /// dry-run: 계획과 경고(쓰지 않음)
     Planned(Vec<String>),
-    /// 경고 또는 전제 미충족 — 아무것도 쓰지 않음(결정 파일만), 보고 줄
+    /// 경고 또는 전제 미충족: 아무것도 쓰지 않음(결정 파일만), 보고 줄
     Blocked(Vec<String>),
 }
 
@@ -1679,7 +1679,7 @@ pub fn run_with(root: &Path, dry_run: bool, today: &str, preview: Option<&Path>)
     run_core(root, dry_run, today, preview, true)
 }
 
-/// 동의 전 점검(v3.0 S044 t60): 전제와 경고만 처리 — 전제 미충족이나 경고면 `run`과 같이 Blocked(경고면 결정 파일을
+/// 동의 전 점검(v3.0 S044 t60): 전제와 경고만 처리: 전제 미충족이나 경고면 `run`과 같이 Blocked(경고면 결정 파일을
 /// 씀), 문제가 없으면 적용하지 않고 Planned.
 pub fn check_ready(root: &Path, today: &str) -> io::Result<Outcome> {
     run_core(root, false, today, None, false)
@@ -1693,7 +1693,7 @@ fn run_core(root: &Path, dry_run: bool, today: &str, preview: Option<&Path>, app
         if !dry_run {
             return Ok(Outcome::Blocked(vec![
                 format!("warn: migration: {m}"),
-                "migration: nothing written (the whole update waits for the migration — LogConvention §7)".into(),
+                "migration: nothing written (the whole update waits for the migration; LogConvention §7)".into(),
             ]));
         }
         out.push(format!("warn: migration: {m}"));
@@ -1705,7 +1705,7 @@ fn run_core(root: &Path, dry_run: bool, today: &str, preview: Option<&Path>, app
             out.push(format!("warn: migration: {}", w.line()));
         }
         if dry_run {
-            out.push(format!("migration: {} warning(s) — `elf update` would write {DECISION_REL} and nothing else", p.warnings.len()));
+            out.push(format!("migration: {} warning(s): `elf update` would write {DECISION_REL} and nothing else", p.warnings.len()));
             if let Some(dir) = preview {
                 let mut rep = out.clone();
                 rep.extend(p.lines.iter().map(|l| format!("migration (planned, waits for the warnings above): {l}")));
@@ -1720,7 +1720,7 @@ fn run_core(root: &Path, dry_run: bool, today: &str, preview: Option<&Path>, app
         }
         fs::write(&path, decision_text(&p.warnings, &decisions))?;
         out.push(format!(
-            "migration: {} warning(s) — nothing written; fill the status fields and fix the listed files in {DECISION_REL}, then run `elf update` again (LogConvention §7)",
+            "migration: {} warning(s); nothing written; fill the status fields and fix the listed files in {DECISION_REL}, then run `elf update` again (LogConvention §7)",
             p.warnings.len()
         ));
         return Ok(Outcome::Blocked(out));
@@ -1738,7 +1738,7 @@ fn run_core(root: &Path, dry_run: bool, today: &str, preview: Option<&Path>, app
         return Ok(Outcome::Planned(out));
     }
     out.extend(apply(root, &p)?.into_iter().map(|l| format!("migration: {l}")));
-    out.push("migration: done — run `elf check`, review with the user, then commit (undo = git)".into());
+    out.push("migration: done; run `elf check`, review with the user, then commit (undo = git)".into());
     Ok(Outcome::Applied(out))
 }
 
@@ -1844,7 +1844,7 @@ mod tests {
         for (v, w) in [
             ("완료: 결론", Some("완료")),
             ("[보관] 결론", Some("보관")),
-            ("진행 중 — 미정", Some("진행 중")),
+            ("진행 중: 미정", Some("진행 중")),
             ("Complete. found x", Some("Complete")),
             ("completed - x", Some("Completed")),
             ("★ 활성", Some("★")),
@@ -1880,7 +1880,7 @@ mod tests {
 
     #[test]
     fn locate_skips_an_unchanged_earlier_occurrence() {
-        // 3.0.1: 바뀐 span과 같은 문자열이 앞 줄에 바뀌지 않은 채 있음(실제 _dev S038) — 앞 줄이 아니라 바뀐 줄을 보고
+        // 3.0.1: 바뀐 span과 같은 문자열이 앞 줄에 바뀌지 않은 채 있음(실제 _dev S038): 앞 줄이 아니라 바뀐 줄을 보고
         let text = "---\nstatus: complete\n---\n# S038: t\n\n`Archive/S001_log.md` → `S001_log.md`\n\n접두 추가(`S001_log.md`)\n";
         let raw = vec![(6, "span", "../Archive/S001_log.md".to_string(), "S001_log.md".to_string())];
         let mut out = Vec::new();

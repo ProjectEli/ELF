@@ -1,4 +1,4 @@
-//! 이전 배치의 ELF 파일 판정 — `elf update`가 어느 2.x 프로젝트든 3.x로 올리는 데 씀(v3.0.2, S046).
+//! 이전 배치의 ELF 파일 판정: `elf update`가 어느 2.x 프로젝트든 3.x로 올리는 데 씀(v3.0.2, S046).
 //!
 //! - `.elf/` 없는 2.0~2.4.0 프로젝트: generator(2.0~2.3)가 만들었거나 2.4.0 `init`이 도중에 멈춤. 흔적 =
 //!   `.elf/manifest.json`이 없고 `0_Meta/`에 ELF 규칙 파일이 있음. `elf update`는 있는 ELF 파일로 합성 stamp를 만들어
@@ -63,7 +63,7 @@ pub fn delivered_dest(rel: &str) -> bool {
         })
 }
 
-/// 이전 버전이 넣은 원본 그대로면 Some((처음 나온 버전, 언어 한 줄 — EliRule만)).
+/// 이전 버전이 넣은 원본 그대로면 Some((처음 나온 버전, 언어 한 줄: EliRule만)).
 pub fn pristine(dest: &str, bytes: &[u8]) -> Option<(&'static str, Option<String>)> {
     let norm = lf(bytes);
     let whole = sha(&norm);
@@ -87,7 +87,7 @@ pub fn pristine(dest: &str, bytes: &[u8]) -> Option<(&'static str, Option<String
     None
 }
 
-/// 합성 stamp(schema 1 JSON) — 지문 표에 있는 ELF 파일 가운데 있는 것마다 한 항목. sha = 원본 그대로면 현재 파일의
+/// 합성 stamp(schema 1 JSON): 지문 표에 있는 ELF 파일 가운데 있는 것마다 한 항목. sha = 원본 그대로면 현재 파일의
 /// sha(= 고치지 않음), 고쳤으면 `edited`(어떤 판과도 맞지 않음 → 기존 충돌 처리).
 pub fn synthetic_stamp(root: &Path) -> String {
     let mut dests: Vec<(&str, &str)> = Vec::new();
@@ -105,7 +105,7 @@ pub fn synthetic_stamp(root: &Path) -> String {
     serde_json::json!({ "schema": crate::manifest::SCHEMA_V1, "generated": "", "note": "synthetic: ELF 2.0–2.4.0 project without .elf/", "files": files }).to_string()
 }
 
-/// 프로젝트 언어(BCP-47) — generator가 EliRule에 쓴 언어 한 줄에서. 모르면 "".
+/// 프로젝트 언어(BCP-47): generator가 EliRule에 쓴 언어 한 줄에서. 모르면 "".
 pub fn guessed_lang(root: &Path) -> String {
     let Ok(bytes) = fs::read(root.join("0_Meta/EliRule.md")) else { return String::new() };
     match pristine("0_Meta/EliRule.md", &bytes).and_then(|(_, l)| l) {
@@ -124,7 +124,7 @@ pub fn relocated(dest: &str) -> Option<String> {
     dest.strip_prefix("templates/").filter(|n| !n.contains('/')).map(|n| format!(".elf/managed/templates/{n}"))
 }
 
-/// 지운 파일 위의 빈 폴더를 지움 — 루트 바로 아래의 숫자 폴더(`0_Meta` 등)와 `.elf`, `.git`은 남김.
+/// 지운 파일 위의 빈 폴더를 지움: 루트 바로 아래의 숫자 폴더(`0_Meta` 등)와 `.elf`, `.git`은 남김.
 pub fn prune_empty_parents(root: &Path, dest: &str) {
     let mut cur = Path::new(dest).parent();
     while let Some(dir) = cur {
@@ -139,7 +139,7 @@ pub fn prune_empty_parents(root: &Path, dest: &str) {
         if s == ".elf" || s == ".elf/managed" {
             break;
         }
-        // 남은 것이 `.gitkeep`뿐이면 함께 지움(빈 폴더 표시용 — 이관과 같은 규칙)
+        // 남은 것이 `.gitkeep`뿐이면 함께 지움(빈 폴더 표시용: 이관과 같은 규칙)
         let full = root.join(dir);
         if fs::read_dir(&full).is_ok_and(|rd| rd.flatten().all(|e| e.file_name() == ".gitkeep")) {
             let _ = fs::remove_file(full.join(".gitkeep"));

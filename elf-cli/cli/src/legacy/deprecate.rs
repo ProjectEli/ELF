@@ -1,9 +1,9 @@
-//! [동결] ELF v2.27.4 `deprecate.rs` — 이관 전(이전 형식) 저장소 전용 호환 모듈(v2.28.1, S044 t50).
+//! [동결] ELF v2.27.4 `deprecate.rs`: 이관 전(이전 형식) 저장소 전용 호환 모듈(v2.28.1, S044 t50).
 //! 경로 치환 외 수정 금지(버그 수정만). 이전 형식 저장소 이관이 끝나면 제거(예정 2.30).
 //!
-//! `elf deprecate` — 세션 로그, 계획 문서의 폐기 이동, 복원, 목록 (S038 t02 규격 B).
+//! `elf deprecate`: 세션 로그, 계획 문서의 폐기 이동, 복원, 목록 (S038 t02 규격 B).
 //!
-//! 위치가 곧 상태: 폐기 문서는 기준 폴더의 `Deprecated/`로 옮긴다 — 전체는 같은 파일명,
+//! 위치가 곧 상태: 폐기 문서는 기준 폴더의 `Deprecated/`로 옮긴다: 전체는 같은 파일명,
 //! 부분(trial, 절, 표시 블록, 줄 범위)은 `<이름>.partial.md`에 블록으로 쌓고 원 위치에는 이동 표기
 //! 1줄만 남긴다. 옮긴 내용의 상대 링크는 폴더 기준으로 다시 계산한다(복원 시 역방향).
 //! 세션 로그의 부분 폐기는 조작 전후 구조 검사(validate)로 새 위반이 생기면 거부한다(파일 무변경).
@@ -29,12 +29,12 @@ const ORIGIN_PREFIX: &str = "> **Deprecated** → ";
 const BLOCK_PREFIX: &str = "> **Deprecated**: ";
 /// purge된 블록의 원 위치 표기: `> **Deprecated** → purged (ID · 단위 · 폐기 날짜 [· …] · purged: 날짜)`
 const PURGED_HEAD: &str = "purged (";
-/// `.elf/config.json` `experimental` 배열의 기능 이름 — purge 게이트(기본 비활성).
+/// `.elf/config.json` `experimental` 배열의 기능 이름: purge 게이트(기본 비활성).
 pub const EXPERIMENTAL_PURGE: &str = "deprecate_purge";
 
 #[derive(Debug)]
 pub enum DeprecateError {
-    /// 거부 — 파일 무변경 (exit 3)
+    /// 거부: 파일 무변경 (exit 3)
     Refuse(String),
     /// 대상, ID 없음 (exit 1)
     NotFound(String),
@@ -252,7 +252,7 @@ fn basename(rel: &str) -> &str {
     rel.rsplit_once('/').map_or(rel, |(_, b)| b)
 }
 
-/// 문서의 기준 폴더 — 상태 폴더(`Wiki/`, `Archive/`, `Deprecated/`) 안이면 그 상위.
+/// 문서의 기준 폴더: 상태 폴더(`Wiki/`, `Archive/`, `Deprecated/`) 안이면 그 상위.
 pub fn base_dir(rel: &str) -> String {
     let d = dirname(rel);
     if STATE_DIRS.contains(&basename(d)) { dirname(d).to_string() } else { d.to_string() }
@@ -262,7 +262,7 @@ fn is_plan_id(s: &str) -> bool {
     s.strip_prefix('P').is_some_and(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit()))
 }
 
-/// 문서 ID — `S###`(세션 로그), `P###`(계획 문서 접두), 그 외 파일명(확장자 제외).
+/// 문서 ID: `S###`(세션 로그), `P###`(계획 문서 접두), 그 외 파일명(확장자 제외).
 pub fn doc_id(rel: &str) -> String {
     let name = basename(rel);
     if let Some(stem) = name.strip_suffix("_log.md")
@@ -388,7 +388,7 @@ fn section_key(line: &str) -> Option<&str> {
     Some(key.trim())
 }
 
-/// trial 범위 — (헤딩 줄, 본문 시작, 본문 끝[배타]). 본문 앞뒤 빈 줄과 끝 구분선(`---`) 제외.
+/// trial 범위: (헤딩 줄, 본문 시작, 본문 끝[배타]). 본문 앞뒤 빈 줄과 끝 구분선(`---`) 제외.
 fn trial_bounds(lines: &[&str], tid: &str) -> Res<(usize, usize, usize)> {
     let mask = fence_mask(lines);
     let h = lines
@@ -423,7 +423,7 @@ fn trial_bounds(lines: &[&str], tid: &str) -> Res<(usize, usize, usize)> {
     Ok((h, s, e))
 }
 
-/// 절 범위 — (trial 헤딩 줄, 절 헤딩 줄, 끝[배타]). 절 헤딩 포함, 끝 빈 줄 제외.
+/// 절 범위: (trial 헤딩 줄, 절 헤딩 줄, 끝[배타]). 절 헤딩 포함, 끝 빈 줄 제외.
 fn section_bounds(lines: &[&str], tid: &str, key: &str) -> Res<(usize, usize, usize)> {
     let (h, s, e) = trial_bounds(lines, tid)?;
     let mask = fence_mask(lines);
@@ -443,7 +443,7 @@ fn section_bounds(lines: &[&str], tid: &str, key: &str) -> Res<(usize, usize, us
     Ok((h, a, b))
 }
 
-/// idx 위쪽의 가장 가까운 trial 헤딩(같은 trial 안일 때) — (줄, id).
+/// idx 위쪽의 가장 가까운 trial 헤딩(같은 trial 안일 때): (줄, id).
 fn enclosing_trial(lines: &[&str], idx: usize) -> Option<(usize, String)> {
     let mask = fence_mask(lines);
     for i in (0..=idx.min(lines.len().saturating_sub(1))).rev() {
@@ -491,7 +491,7 @@ fn nearest_heading(lines: &[&str], idx: usize) -> Option<usize> {
 
 // ── ID, 표기 줄, YAML ──────────────────────────────────────────────────
 
-/// `<문서 ID>-D<NN>` — 원 문서와 부분 파일에 남아 있는 최대 번호 + 1.
+/// `<문서 ID>-D<NN>`: 원 문서와 부분 파일에 남아 있는 최대 번호 + 1.
 fn next_block_id(doc: &str, origin: &str, container: Option<&str>) -> String {
     let prefix = format!("{doc}-D");
     let mut max = 0u32;
@@ -736,7 +736,7 @@ fn first_marked_block(lines: &[&str]) -> Res<Option<(usize, usize)>> {
     refuse("<!-- deprecate:begin --> without <!-- deprecate:end -->")
 }
 
-/// 표시 줄(`<!-- deprecate:begin/end -->`)만 뺀 본문 — 조작 전 구조 검사의 기준.
+/// 표시 줄(`<!-- deprecate:begin/end -->`)만 뺀 본문: 조작 전 구조 검사의 기준.
 fn strip_marks(text: &str) -> String {
     text.split('\n')
         .filter(|l| {
@@ -747,7 +747,7 @@ fn strip_marks(text: &str) -> String {
         .join("\n")
 }
 
-/// 조작 전후 trial 구조 검사 — 조작 후에만 나타나는 항목(거부 근거).
+/// 조작 전후 trial 구조 검사: 조작 후에만 나타나는 항목(거부 근거).
 fn new_structure_findings(before: &str, after: &str) -> Vec<String> {
     let mut old = validate::trial_structure_findings(before);
     let mut out = Vec::new();
@@ -780,7 +780,7 @@ fn walk_docs(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// `doc`(+ 선택적 `tid`)에 대한 언급이 줄에 있는지 — `S012 t03`, `S012, t03`, `S012_t03` 등.
+/// `doc`(+ 선택적 `tid`)에 대한 언급이 줄에 있는지: `S012 t03`, `S012, t03`, `S012_t03` 등.
 fn mentions(line: &str, doc: &str, tid: Option<&str>) -> bool {
     for (idx, _) in line.match_indices(doc) {
         let before_ok = idx == 0 || !line[..idx].chars().next_back().is_some_and(|c| c.is_alphanumeric());
@@ -816,7 +816,7 @@ fn review_items(
     let mut items = Vec::new();
     if let (Some(text), Some(t)) = (origin_text, tid) {
         let lines: Vec<&str> = text.split('\n').collect();
-        // 해당 trial 자신의 범위(헤딩 ~ 다음 `## `)는 제외 — 자기 산출물 이름(S002_t02.m 등) 언급은 참조가 아님
+        // 해당 trial 자신의 범위(헤딩 ~ 다음 `## `)는 제외: 자기 산출물 이름(S002_t02.m 등) 언급은 참조가 아님
         let mask = fence_mask(&lines);
         let own = lines
             .iter()
@@ -974,7 +974,7 @@ fn deprecate_blocks(root: &Path, rel: &str, o: &DeprecateOptions) -> Res<Report>
             guard_no_trial_heading(&lines, a + 1, b - 1)?;
             let (unit, ctx) = block_unit_ctx(&lines, a);
             let tid = enclosing_trial(&lines, a).map(|(_, t)| t);
-            // 표시 줄 2개는 버리고 그 사이만 저장 — 범위는 표시 줄을 포함해 교체
+            // 표시 줄 2개는 버리고 그 사이만 저장: 범위는 표시 줄을 포함해 교체
             let inner = lines[a + 1..b - 1].to_vec();
             if inner.is_empty() {
                 return refuse("empty marked block");
@@ -1009,7 +1009,7 @@ fn deprecate_blocks(root: &Path, rel: &str, o: &DeprecateOptions) -> Res<Report>
             o.reason.as_deref(),
         );
         if o.marked {
-            // 표시 블록: 저장 원문 = 표시 줄 사이(이미 lines[a+1..b-1]) — move_block_pure는 a..b 전체를 저장하므로 보정
+            // 표시 블록: 저장 원문 = 표시 줄 사이(이미 lines[a+1..b-1]): move_block_pure는 a..b 전체를 저장하므로 보정
             let inner: Vec<&str> = text.split('\n').collect::<Vec<_>>()[spec.a + 1..spec.b - 1].to_vec();
             let stored = inner.join("\n");
             let (rebased, _) = rebase_links(&stored, dirname(rel), dirname(&crel));
@@ -1023,7 +1023,7 @@ fn deprecate_blocks(root: &Path, rel: &str, o: &DeprecateOptions) -> Res<Report>
         tids.push(tid);
     }
 
-    // 조작 후 구조 검사 — 세션 로그에서 새 위반이 생기면 거부(파일 무변경)
+    // 조작 후 구조 검사: 세션 로그에서 새 위반이 생기면 거부(파일 무변경)
     if is_session_log(rel) {
         let new = new_structure_findings(&strip_marks(&original), &text);
         if !new.is_empty() {
@@ -1047,7 +1047,7 @@ fn deprecate_blocks(root: &Path, rel: &str, o: &DeprecateOptions) -> Res<Report>
         fs::write(root.join(rel), &text)?;
         rep.changed = true;
     }
-    // review (출력만) — dry-run은 조작 전 상태에서 수집
+    // review (출력만): dry-run은 조작 전 상태에서 수집
     let mut review = Vec::new();
     for (m, tid) in moved.iter().zip(tids.iter()) {
         for it in review_items(root, rel, Some(&text), &doc, tid.as_deref(), &m.stored, tid.is_some()) {
@@ -1295,7 +1295,7 @@ fn restore_whole(root: &Path, rel: &str) -> Res<Report> {
 // ── experimental 게이트 (.elf/config.json `experimental` 배열) ────────────
 
 /// `.elf/config.json`의 `experimental` 배열(기능 이름 목록). 부재, 형식 불일치 = 빈 목록.
-/// 활성은 사용자가 config를 직접 편집한다(CLI 토글 없음 — 삭제 결정을 사용자에게 둠).
+/// 활성은 사용자가 config를 직접 편집한다(CLI 토글 없음: 삭제 결정을 사용자에게 둠).
 pub fn experimental_features(root: &Path) -> Vec<String> {
     fs::read_to_string(root.join(".elf").join("config.json"))
         .ok()
@@ -1309,7 +1309,7 @@ pub fn experimental_enabled(root: &Path, feature: &str) -> bool {
     experimental_features(root).iter().any(|f| f == feature)
 }
 
-// ── 실행기: purge (experimental — Deprecated/ 대기 영역의 영구 삭제) ───────
+// ── 실행기: purge (experimental: Deprecated/ 대기 영역의 영구 삭제) ───────
 
 /// 원 문서에서 `id`의 purged 표기 줄을 찾음 → (origin_rel, purged 날짜).
 fn purged_info(root: &Path, id: &str) -> Option<(String, String)> {
@@ -1339,7 +1339,7 @@ fn registry_status(root: &Path, sid: &str) -> Option<String> {
     session::parse_registry(&text).ok()?.into_iter().find(|r| r.session == sid).map(|r| r.status)
 }
 
-/// 다른 문서가 purge한 블록 ID를 언급하면 `review:` 줄 — 내용은 git 이력에만 남음.
+/// 다른 문서가 purge한 블록 ID를 언급하면 `review:` 줄: 내용은 git 이력에만 남음.
 fn purge_review(root: &Path, id: &str, origin_rel: &str, crel: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut docs = Vec::new();
@@ -1361,9 +1361,9 @@ fn purge_review(root: &Path, id: &str, origin_rel: &str, crel: &str) -> Vec<Stri
     out
 }
 
-/// `elf deprecate purge <ID>` — 블록(`S012-D01`)은 부분 파일에서 삭제하고 원 위치 표기를 purged로 바꿈,
+/// `elf deprecate purge <ID>`: 블록(`S012-D01`)은 부분 파일에서 삭제하고 원 위치 표기를 purged로 바꿈,
 /// 문서(`S012`, `P007`, 경로)는 `Deprecated/` 파일을 삭제하고 세션 로그면 Registry Status를 `Purged`로 바꿈.
-/// 기본 비활성(experimental) — config `experimental`에 `deprecate_purge`가 있어야 함. purge 뒤 복구 = git 이력.
+/// 기본 비활성(experimental): config `experimental`에 `deprecate_purge`가 있어야 함. purge 뒤 복구 = git 이력.
 pub fn run_purge(root: &Path, id: &str, dry_run: bool, date: &str) -> Res<Report> {
     if !experimental_enabled(root, EXPERIMENTAL_PURGE) {
         return refuse(format!(
@@ -1538,7 +1538,7 @@ pub fn run_list(root: &Path) -> Res<Report> {
                         for l in otext.lines() {
                             let Some(rest) = clean(l).strip_prefix(ORIGIN_PREFIX) else { continue };
                             if let Some(fields) = rest.strip_prefix(PURGED_HEAD) {
-                                // purged 표기: 블록이 없는 것이 정의 — 불일치가 아니라 purged 행으로 보고
+                                // purged 표기: 블록이 없는 것이 정의: 불일치가 아니라 purged 행으로 보고
                                 let fields = fields.strip_suffix(')').unwrap_or(fields);
                                 let f: Vec<&str> = fields.split(" · ").collect();
                                 let pdate = f.iter().find_map(|x| x.strip_prefix("purged: ")).unwrap_or("?");
