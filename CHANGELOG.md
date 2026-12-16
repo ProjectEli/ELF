@@ -4,6 +4,15 @@ User-facing highlights for the `elf` CLI: new features, new options, and changes
 that affect your projects. (Exhaustive internal history is kept separately by the
 maintainer.) The matching section is shown on each GitHub Release.
 
+## [3.11.2] - 2026-12-16
+
+### Fixed
+- **`elf update` gives a usable way back in a folder that is not a git repository.** When a change of line needs
+  approval, the summary used to say "undo: git (revert the update commit)" and told the AI agent to commit the
+  update, even where there is no git. In such a folder it now says to copy `.elf/` and `AGENTS.md` aside before
+  approving and to put the copies back to undo, and the agent instruction no longer mentions a commit. Git
+  repositories get the same summary as before.
+
 ## [3.11.1] - 2026-12-16
 
 ### Fixed

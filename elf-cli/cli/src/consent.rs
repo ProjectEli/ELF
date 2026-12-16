@@ -90,6 +90,11 @@ fn git_out(root: &Path, args: &[&str]) -> String {
         .unwrap_or_default()
 }
 
+/// 프로젝트가 git 작업 트리 안에 있는가(되돌리기 안내용, v3.11.2 S071). git이 없거나 저장소가 아니면 false.
+fn in_git(root: &Path) -> bool {
+    git_out(root, &["rev-parse", "--is-inside-work-tree"]).trim() == "true"
+}
+
 /// 확인 코드: 목표, 고정값, git HEAD와 작업 트리 상태(`.elf/runtime/` 제외), 계획 줄의 sha256 앞 6자리.
 pub fn approval_code(root: &Path, from: &str, to: Line, plan: &[String]) -> String {
     let mut h = Sha256::new();
@@ -115,8 +120,8 @@ fn pin_desc(p: &Pin) -> String {
     }
 }
 
-/// 동의 요약 줄.
-fn summary(p: &Pin, to: Line, plan: &[String], code: &str) -> Vec<String> {
+/// 동의 요약 줄. `git` = 프로젝트가 git 작업 트리 안에 있음(아니면 되돌리기 = `.elf/`와 `AGENTS.md` 사본).
+fn summary(p: &Pin, to: Line, plan: &[String], code: &str, git: bool) -> Vec<String> {
     let (gf, gt) = (p.line.generation(), to.generation());
     let what = if gt > gf {
         format!("structure generation {gf} → {gt}: the log layout is migrated")
@@ -135,11 +140,21 @@ fn summary(p: &Pin, to: Line, plan: &[String], code: &str) -> Vec<String> {
     out.push(format!(
         "  other PCs on this repository: after pull, elf 3.0 or newer runs the project with elf {to}.x (downloaded automatically); elf 2.28.1 or older needs `elf self update` first"
     ));
-    out.push("  undo: git (revert the update commit)".into());
+    if git {
+        out.push("  undo: git (revert the update commit)".into());
+    } else {
+        out.push("  undo: this folder is not a git repository; copy .elf/ and AGENTS.md aside before approving, and put the copies back to undo".into());
+    }
     out.push(format!("approval code: {code}"));
-    out.push(format!(
-        "AI agent: show this summary to the user and ask for approval. Only after the user approves, run `elf update --to {to} --approve {code}`, quote the user's approval in the session log, and commit the update by itself. (Run in a terminal, elf asks [y/N] instead.)"
-    ));
+    out.push(if git {
+        format!(
+            "AI agent: show this summary to the user and ask for approval. Only after the user approves, run `elf update --to {to} --approve {code}`, quote the user's approval in the session log, and commit the update by itself. (Run in a terminal, elf asks [y/N] instead.)"
+        )
+    } else {
+        format!(
+            "AI agent: show this summary to the user and ask for approval. Only after the user approves, copy .elf/ and AGENTS.md aside, run `elf update --to {to} --approve {code}`, and quote the user's approval in the session log. (Run in a terminal, elf asks [y/N] instead.)"
+        )
+    });
     out
 }
 
@@ -238,7 +253,7 @@ pub fn gate_update(root: &Path, log_only: bool, to: Option<&str>, approve: Optio
         Err(e) => return Gate::Stop(1, vec![format!("error: {e}")]),
     };
     let code = approval_code(root, &pin_desc(&p), target, &plan);
-    let lines = summary(&p, target, &plan, &code);
+    let lines = summary(&p, target, &plan, &code, in_git(root));
     match approve {
         Some(a) if a.trim().eq_ignore_ascii_case(&code) => Gate::Proceed(vec![format!("approved update (code {code}): line {} → {target}", p.line)]),
         Some(a) => {

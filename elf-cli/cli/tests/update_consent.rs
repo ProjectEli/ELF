@@ -134,3 +134,28 @@ fn lower_lines_are_refused_and_other_lines_are_run_by_that_version() {
     assert!(code == 3 && out.contains("update needs approval") && !err.contains("handing over is off"), "--to was not forwarded: {out}{err}");
     assert!(!old.join("2_Log/S").exists());
 }
+
+/// v3.11.2(S071): git 저장소가 아닌 폴더의 줄 이동 요약 = `.elf/`와 `AGENTS.md` 사본으로 되돌리기, 커밋 안내 없음.
+/// git 저장소가 되면 기존 안내(git revert, 갱신만 커밋).
+#[test]
+fn undo_guidance_follows_whether_the_folder_is_a_git_repository() {
+    let tmp = tempdir().unwrap();
+    let root = new_project(tmp.path());
+    let mp = root.join(".elf/manifest.json");
+    let cli = elf_cli::embed::version();
+    let lower = "v3.10.0"; // 같은 구조 세대의 낮은 줄
+    fs::write(&mp, fs::read_to_string(&mp).unwrap().replace(&format!("\"elf_version\": \"{cli}\""), &format!("\"elf_version\": \"{lower}\""))).unwrap();
+    let (code, out, _) = elf(&root, &["update"]);
+    assert_eq!(code, 3, "{out}");
+    assert!(out.contains("update needs approval: project line 3.10"), "{out}");
+    assert!(out.contains("undo: this folder is not a git repository; copy .elf/ and AGENTS.md aside before approving"), "{out}");
+    assert!(!out.contains("revert the update commit") && !out.contains("commit the update"), "{out}");
+    assert!(out.contains("copy .elf/ and AGENTS.md aside, run `elf update --to"), "{out}");
+    git(&root, &["init", "-q"]);
+    git(&root, &["config", "core.autocrlf", "false"]);
+    commit(&root);
+    let (code, out, _) = elf(&root, &["update"]);
+    assert_eq!(code, 3, "{out}");
+    assert!(out.contains("undo: git (revert the update commit)") && out.contains("commit the update by itself"), "{out}");
+    assert!(!out.contains("not a git repository"), "{out}");
+}
