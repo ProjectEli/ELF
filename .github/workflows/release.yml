@@ -249,12 +249,10 @@ jobs:
           echo "artifacts uploaded and released successfully"
           cat dist-manifest.json
           echo "manifest=$(jq -c "." dist-manifest.json)" >> "$GITHUB_OUTPUT"
-      - name: "Upload dist-manifest.json"
-        uses: actions/upload-artifact@v7
-        with:
-          # Overwrite the previous copy
-          name: artifacts-dist-manifest
-          path: dist-manifest.json
+      # ELF change (S076, kept by allow-dirty = ["ci"] in dist-workspace.toml): download the artifacts for the
+      # GitHub Release before uploading dist-manifest.json, and copy the manifest from this job. Downloading an
+      # artifact right after uploading it in the same job failed or missed it when the upload was not visible yet
+      # (v3.11.0, v3.11.3). Re-apply this change after regenerating this file with `dist generate`.
       # Create a GitHub Release while uploading all files to it
       - name: "Download GitHub Artifacts"
         uses: actions/download-artifact@v8
@@ -262,10 +260,19 @@ jobs:
           pattern: artifacts-*
           path: artifacts
           merge-multiple: true
+      - name: "Upload dist-manifest.json"
+        uses: actions/upload-artifact@v7
+        with:
+          # Overwrite the previous copy
+          name: artifacts-dist-manifest
+          path: dist-manifest.json
+          overwrite: true
       - name: Cleanup
         run: |
           # Remove the granular manifests
           rm -f artifacts/*-dist-manifest.json
+          # Attach the manifest made in this job (not downloaded again)
+          cp dist-manifest.json artifacts/
       - name: Create GitHub Release
         env:
           PRERELEASE_FLAG: "${{ fromJson(steps.host.outputs.manifest).announcement_is_prerelease && '--prerelease' || '' }}"

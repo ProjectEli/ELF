@@ -21,6 +21,9 @@ install-path = "~/.elf/bin"
 hosting = "github"
 # Whether to install an updater program
 install-updater = false
+# release.yml은 손으로 고친 부분이 있음(S076: host 작업이 방금 올린 dist-manifest를 다시 내려받지 않게 함).
+# dist가 이 파일을 검사하거나 다시 만들지 않게 함. dist 설정을 바꿔 다시 생성할 때는 Release_Procedure의 절차로 수정분을 다시 넣음
+allow-dirty = ["ci"]
 
 # aarch64-apple-darwin 빌드 runner: dist 0.32.0 기본값 macos-14는 GitHub가 2026-11-02 폐기
 # (폐기 전 계획 중단 시간대에 v2.27.2 Release 빌드가 취소됨, S043 t03)

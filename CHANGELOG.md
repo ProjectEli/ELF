@@ -4,6 +4,14 @@ User-facing highlights for the `elf` CLI: new features, new options, and changes
 that affect your projects. (Exhaustive internal history is kept separately by the
 maintainer.) The matching section is shown on each GitHub Release.
 
+## [3.11.4] - 2026-12-16
+
+### Fixed
+- **Release publishing is no longer affected by a timing gap on GitHub.** The release job downloaded an artifact
+  right after uploading it, and when the upload was not visible yet the job failed (3.11.0, first attempt) or the
+  release lacked `dist-manifest.json` (3.11.3). The job now downloads the build artifacts first and attaches the
+  manifest it made itself. The `elf` binaries and installers are unchanged.
+
 ## [3.11.3] - 2026-12-16
 
 ### Changed
