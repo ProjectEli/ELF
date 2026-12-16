@@ -27,7 +27,7 @@ user_note: ''
 # S001: 파장 비교
 ```
 
-`status`는 `ongoing`, `complete`, `deprecated` 중 하나입니다. 자유 텍스트는 작은따옴표로 감싸고, 안의 따옴표는 `''`로 씁니다. 헤더는 `elf` 명령만 씁니다. `session new`가 goal을, `session close`가 결론과 사용자 메모를 씁니다. 진행 상태는 헤더에 적지 않습니다. `elf log show`가 trial에서 읽어 보여 줍니다. 3.10까지 만든 로그에는 goal 다음에 `handoff` 줄이 있습니다. 이 줄은 그대로 읽고 고치지 않습니다. 형식이 어긋난 헤더는 `elf check logs`가 알려 줍니다.
+`status`는 `ongoing`, `complete`, `deprecated` 중 하나입니다. 자유 텍스트는 작은따옴표로 감싸고, 안의 따옴표는 `''`로 씁니다. 헤더는 `elf` 명령만 씁니다. `session new`가 goal을, `session close`가 결론과 사용자 메모를 씁니다. 진행 상태는 헤더에 적지 않습니다. `elf log show`가 trial에서 읽어 보여 줍니다. 3.10까지 만든 로그에는 goal 다음에 `handoff` 줄이 있습니다. 이 줄은 그대로 읽고 고치지 않으며, `elf log show`는 이 줄을 3.11 이전 기록으로 표시합니다. 형식이 어긋난 헤더는 `elf check logs`가 알려 줍니다.
 
 ## `elf session new "<제목>" --goal "<목표>" [--gov]`
 

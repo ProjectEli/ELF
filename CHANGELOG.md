@@ -4,6 +4,14 @@ User-facing highlights for the `elf` CLI: new features, new options, and changes
 that affect your projects. (Exhaustive internal history is kept separately by the
 maintainer.) The matching section is shown on each GitHub Release.
 
+## [3.11.1] - 2026-12-16
+
+### Fixed
+- **`elf log show` labels the `handoff` line of logs made before 3.11.** That line is no longer updated, so in a
+  session that was ongoing when the project moved to 3.11 it can describe a state that has passed. It is now shown
+  as `handoff (before 3.11, not updated; the state is in the trials)`, and for a deprecated session as
+  `handoff (deprecation reason, before 3.11)`. The header itself is unchanged.
+
 ## [3.11.0] - 2026-12-14
 
 ### Added

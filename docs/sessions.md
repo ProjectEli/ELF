@@ -27,7 +27,7 @@ user_note: ''
 # S001: Wavelength comparison
 ```
 
-`status` is `ongoing`, `complete`, or `deprecated`. Free text is single-quoted, with `''` for a quote inside. The header is written by `elf` commands only: `session new` writes the goal, and `session close` writes the conclusion and the user's note. Progress is not written in the header: `elf log show` reads it from the trials. A log made with 3.10 or earlier has a `handoff` line after the goal; it is read as it is and not changed. `elf check logs` reports a header that was edited into a wrong shape.
+`status` is `ongoing`, `complete`, or `deprecated`. Free text is single-quoted, with `''` for a quote inside. The header is written by `elf` commands only: `session new` writes the goal, and `session close` writes the conclusion and the user's note. Progress is not written in the header: `elf log show` reads it from the trials. A log made with 3.10 or earlier has a `handoff` line after the goal; it is read as it is and not changed, and `elf log show` labels it as a record from before 3.11. `elf check logs` reports a header that was edited into a wrong shape.
 
 ## `elf session new "<title>" --goal "<goal>" [--gov]`
 

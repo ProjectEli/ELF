@@ -146,7 +146,16 @@ pub fn run_show(root: &Path, id: &str, trial: Option<&str>) -> Result<Vec<String
         format!("status: {} · created {} · modified {}", h.status.as_str(), h.created, h.modified),
         format!("goal: {}", h.goal),
     ];
-    for (k, v) in [("handoff", &h.handoff), ("conclusion", &h.conclusion), ("user_note", &h.user_note)] {
+    // 3.10 이전 로그의 handoff 줄은 갱신되지 않는 지난 기록(v3.11.1 S069): 현재 상태로 읽히지 않게 표시
+    if h.has_handoff && !h.handoff.is_empty() {
+        let label = if h.status == Status::Deprecated {
+            "handoff (deprecation reason, before 3.11)"
+        } else {
+            "handoff (before 3.11, not updated; the state is in the trials)"
+        };
+        out.push(format!("{label}: {}", h.handoff));
+    }
+    for (k, v) in [("conclusion", &h.conclusion), ("user_note", &h.user_note)] {
         if !v.is_empty() {
             out.push(format!("{k}: {v}"));
         }
@@ -172,6 +181,27 @@ pub fn run_show(root: &Path, id: &str, trial: Option<&str>) -> Result<Vec<String
 mod tests {
     use super::*;
     use crate::session::{SessionNewOptions, run_session_new};
+
+    /// v3.11.1(S069): 3.10 이전 로그(7키)의 handoff 줄은 지난 기록으로 표시. 폐기 세션은 폐기 사유로 표시.
+    #[test]
+    fn show_labels_the_handoff_of_earlier_logs() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        fs::create_dir_all(root.join("2_Log")).unwrap();
+        for t in ["진행", "폐기"] {
+            run_session_new(root, &SessionNewOptions { title: t.into(), date: "2026-11-09".into(), goal: "g".into(), gov: false }).unwrap();
+        }
+        let seven = |p: &std::path::Path, status: &str, handoff: &str| {
+            let c = fs::read_to_string(p).unwrap().replace("status: ongoing", &format!("status: {status}"));
+            fs::write(p, c.replace("conclusion: ''", &format!("handoff: '{handoff}'\nconclusion: ''"))).unwrap();
+        };
+        seven(&root.join("2_Log/S/S001_log.md"), "ongoing", "옛 상태; 미완료 = 발행");
+        seven(&root.join("2_Log/S/S002_log.md"), "deprecated", "폐기 S002-D01: 조건 오류");
+        let s = run_show(root, "S001", None).unwrap();
+        assert!(s.iter().any(|x| x == "handoff (before 3.11, not updated; the state is in the trials): 옛 상태; 미완료 = 발행"), "{s:?}");
+        let d = run_show(root, "S002", None).unwrap();
+        assert!(d.iter().any(|x| x == "handoff (deprecation reason, before 3.11): 폐기 S002-D01: 조건 오류"), "{d:?}");
+    }
 
     /// v3.11(S066 t02): 진행 상태를 trial에서 읽음 — 도구 주석, 주석 없는 옛 trial(Phase 2 절의 유무), 폐기한 trial.
     #[test]
@@ -210,6 +240,8 @@ mod tests {
         assert!(s.iter().any(|x| x == "trials: 2"), "{s:?}");
         assert!(s.iter().any(|x| x == "  t01: 시도 · Phase 2 (1 Phase 1 write(s))"), "{s:?}");
         assert!(s.iter().any(|x| x == "  t02: (폐기 S001-D01) · deprecated"), "{s:?}");
+        // 6키 로그(새 세션)는 handoff 줄 없음
+        assert!(!s.iter().any(|x| x.starts_with("handoff")), "{s:?}");
         let t = run_show(root, "S001", Some("t1")).unwrap();
         assert_eq!(t.first().map(String::as_str), Some("## t01: 시도"));
         assert_eq!(t.last().map(String::as_str), Some("- x"));
