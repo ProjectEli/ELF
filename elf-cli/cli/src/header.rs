@@ -5,7 +5,7 @@
 //! 파서는 이 모양만 받음(누락, 추가, 순서 어긋남 = 형식 오류, 줄 번호와 기대 키 보고).
 //! 예외 = 3.10 이전에 만든 로그의 7키 꼴(goal 다음 줄에 `handoff`): 그대로 읽고, 헤더를 다시 쓸 때 그 줄을
 //! 값 그대로 둠(`has_handoff`). 새 로그에는 쓰지 않음.
-//! 헤더는 elf 명령만 씀(LogConvention §2): 렌더는 항상 같은 바이트를 냄.
+//! 헤더는 elf 명령만 씀(LogConvention §2): 렌더 결과는 항상 같은 바이트임.
 
 /// 고정 키 순서(새 로그).
 pub const KEYS: [&str; 6] = ["created", "modified", "status", "goal", "conclusion", "user_note"];

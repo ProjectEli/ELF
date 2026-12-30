@@ -77,7 +77,7 @@ fn number_derives_from_archive_too() {
     assert_eq!(run_session_new(&root, &opts("Next")).unwrap().id, "S006");
 }
 
-// S030: session new는 Registry 손상에 내성: 파일 index(로그)로 번호를 내고 경고를 노출한다.
+// S030: session new는 Registry 손상에 내성: 파일 index(로그)로 번호를 정하고 경고를 노출한다.
 // (구 동작 "손상=Escalation 중단, 무변경"의 의도적 전환: 멀티에이전트 가용성 우선. validate/close의
 //  Registry 파싱 escalation은 그대로 유지: 진단, 종료는 정합한 Registry를 요구.)
 #[test]
@@ -96,7 +96,7 @@ fn malformed_registry_falls_back_to_log_index_with_warning() {
     assert!(reg.lines().any(|l| l.starts_with("S002\t")));
 }
 
-// 현실 시나리오: worktree merge 충돌 마커로 Registry가 깨져도 파일 index로 번호를 낸다.
+// 현실 시나리오: worktree merge 충돌 마커로 Registry가 깨져도 파일 index로 번호를 정한다.
 #[test]
 fn merge_conflict_registry_still_numbers_from_log_index() {
     let tmp = tempdir().unwrap();

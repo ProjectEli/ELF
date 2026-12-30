@@ -583,7 +583,7 @@ fn latest_with(secs: u64) -> Result<Ver, String> {
 }
 
 /// 실행 위임의 하루 한 번 patch 확인용 최신 정식 판(S061): 발행이 한 줄로 이어지므로(새 줄이 나온 뒤 이전 줄 patch를
-/// 낸 적 없음) latest와 같은 줄의 최신 patch = latest, 이전 줄은 새 patch 없음. 2 MB 발행 목록 대신 수 KB 리다이렉트를
+/// 발행한 적 없음) latest와 같은 줄의 최신 patch = latest, 이전 줄은 새 patch 없음. 2 MB 발행 목록 대신 수 KB 리다이렉트를
 /// 4초 상한으로 하루 한 번, 결과는 `versions/latest.json`(확인한 날, 실패한 날, 판). 실패한 날은 다시 묻지 않고,
 /// 받은 적이 있으면 마지막으로 안 판(날짜와 무관).
 pub fn latest_daily() -> Option<Ver> {

@@ -4,6 +4,14 @@ User-facing highlights for the `elf` CLI: new features, new options, and changes
 that affect your projects. (Exhaustive internal history is kept separately by the
 maintainer.) The matching section is shown on each GitHub Release.
 
+## [3.11.5] - 2026-12-31
+
+### Changed
+- **`LLMcliche.md` §6: a shorter line on word-for-word translation.** The line added in 3.11.0 now only says to
+  write in the language's own words. The Korean version names three phrases as examples (one new: a verb that was
+  used for publishing, exporting, printing and computing alike) without a list of replacements. The Korean
+  `AGENTS.md` digest carries the same clause.
+
 ## [3.11.4] - 2026-12-16
 
 ### Fixed

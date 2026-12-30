@@ -200,7 +200,7 @@ fn e2e_outside_project_exits_1() {
 }
 
 /// v3.11(S066 t02): 같은 구조의 `elf update`도 Registry.md를 이 판의 형식으로 다시 만듦(열 이름, 진행 중 = goal).
-/// 그러지 않으면 갱신 직후 `check logs`가 "Registry.md differs" 경고를 냄.
+/// 그러지 않으면 갱신 직후 `check logs`가 "Registry.md differs" 경고를 출력함.
 #[test]
 fn update_regenerates_a_stale_registry() {
     let tmp = tempdir().unwrap();

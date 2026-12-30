@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 const PHRASES: [&str; 2] = ["그 자리에서", "제자리"];
 /// 규칙 줄 표지(이 문자열이 든 줄은 표현을 예로 듦)
-const RULE_MARKERS: [&str; 2] = ["뜻은 풀어 씀", "뜻을 풀어 씀"];
+const RULE_MARKERS: [&str; 2] = ["뜻에 맞는 한국어로 씀", "뜻에 맞는 말로 씀"];
 
 fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -57,4 +57,39 @@ fn no_word_for_word_idioms_in_docs_and_sources() {
     }
     assert!(found.is_empty(), "word-for-word idioms (write the meaning instead, LLMcliche §6): {found:?}");
     assert_eq!(rule_lines, 2, "the rule lines in LLMcliche.md §6 and AGENTS.md");
+}
+
+/// em dash(U+2014) 재유입 검사(v3.11.5 S079). 대상 = git 추적 파일과 아직 추가하지 않은 새 파일. 제외 = 2.27.4 출력을
+/// 그대로 두는 동결 사본과 그 시험, 옛 tsa 훅 재현 자료, 다른 문서의 원문 사본. en dash와 빼기 부호는 보지 않음.
+#[test]
+fn no_em_dash_in_the_repository() {
+    let r = repo();
+    let Ok(o) = std::process::Command::new("git")
+        .args(["ls-files", "-z", "--full-name", "--cached", "--others", "--exclude-standard", "--", ":/"])
+        .current_dir(&r)
+        .output()
+    else {
+        return; // git 없음
+    };
+    if !o.status.success() {
+        return; // git 저장소 아님(소스 압축 파일)
+    }
+    let top = std::process::Command::new("git").args(["rev-parse", "--show-toplevel"]).current_dir(&r).output().unwrap();
+    let top = PathBuf::from(String::from_utf8_lossy(&top.stdout).trim());
+    let list = String::from_utf8_lossy(&o.stdout).into_owned();
+    let (mut scanned, mut found) = (0, Vec::new());
+    for f in list.split('\0').filter(|f| !f.is_empty()) {
+        if ["elf-cli/cli/src/legacy/", "elf-cli/cli/tests/legacy_", "_dev/1_Concept/11_Literature/"].iter().any(|x| f.starts_with(x)) {
+            continue;
+        }
+        let Ok(text) = fs::read_to_string(top.join(f)) else { continue }; // 이진 파일, 지운 파일
+        scanned += 1;
+        for (i, l) in text.lines().enumerate() {
+            if l.contains('\u{2014}') && !l.starts_with("const LEGACY_HEAD") {
+                found.push(format!("{f}:{}", i + 1));
+            }
+        }
+    }
+    assert!(scanned > 100, "scanned {scanned} files");
+    assert!(found.is_empty(), "em dash (start a new sentence instead, LLMcliche §6): {found:?}");
 }

@@ -236,7 +236,7 @@ pub fn run_session_new(root: &Path, opts: &SessionNewOptions) -> Result<SessionN
 
     // 세션 번호의 정본 = 로그 파일 index(2_Log/ + Archive/의 S###_log.md). Registry는 부차.
     // Registry 파싱은 번호 할당의 전제조건이 아니다: 파싱 실패(merge 충돌 마커 등)해도
-    // 파일 index로 번호를 낸다(멀티에이전트 Registry 손상 내성, S030). 실패는 경고로 노출하고
+    // 파일 index로 번호를 정한다(멀티에이전트 Registry 손상 내성, S030). 실패는 경고로 노출하고
     // 새 행은 raw append(손상부 보존, 데이터 무손실) → `elf check logs`로 복구.
     let log_nums = scan_log_numbers(root);
     let mut warnings = Vec::new();
